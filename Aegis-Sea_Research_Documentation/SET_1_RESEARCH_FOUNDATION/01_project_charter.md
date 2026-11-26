@@ -18,12 +18,12 @@ This project will investigate the reliability of multimodal geophysical anomaly 
 
 ## 3. Primary research objective
 
-Develop and evaluate a reproducible multimodal geophysical anomaly-detection workflow for Lō‘ihi Seamount, then quantify how spatial-resolution mismatch, incomplete modality coverage, measurement degradation and constrained adversarial perturbations affect model outputs. Evaluate whether modality-aware training and uncertainty-aware inference improve reliability.
+Develop and evaluate a reproducible multimodal geophysical anomaly-detection workflow for the Indian Ocean (initially instantiated on Afanasy Nikitin Seamount and Ninety East Ridge), then quantify how spatial-resolution mismatch, incomplete modality coverage, measurement degradation and constrained adversarial perturbations affect model outputs. Evaluate whether modality-aware training and uncertainty-aware inference improve reliability.
 
 ## 4. Scope
 
 ### In scope
-- Publicly accessible geophysical datasets relevant to Lō‘ihi.
+- Publicly accessible geophysical datasets across the Indian Ocean programme scope (currently instantiated on ANS and NER).
 - Bathymetry as the primary spatial foundation.
 - Gravity and magnetic data where suitable observations can be verified.
 - Multibeam survey products and coverage metadata.
@@ -47,7 +47,7 @@ Develop and evaluate a reproducible multimodal geophysical anomaly-detection wor
 
 ## 5. Study-area rationale
 
-Lō‘ihi is a submarine volcanic environment with documented volcanic morphology, rift structures, hydrothermal areas and seismic activity. It is a useful case study because published geological mapping and research observations can provide contextual evidence for interpreting model outputs.
+Afanasy Nikitin Seamount (ANS) and Ninety East Ridge (NER) provide contrasting Indian Ocean submarine volcanic environments—an isolated intraplate guyot/seamount and a linear aseismic ridge—with published bathymetric, gravity, and tectonic studies that support contextual interpretation of model outputs.
 
 The study area is not automatically representative of all seamounts. Any broader generalization claim requires independent validation on another suitable region.
 

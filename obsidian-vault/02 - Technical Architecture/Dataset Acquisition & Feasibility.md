@@ -26,7 +26,7 @@ Dataset feasibility is **Gate 1** ([[Project Charter]]), not an administrative t
 | **Geological references** | Published maps, papers, survey reports | Independent validation | Feature boundaries & confidence uncertain |
 
 ## 2. Study-Area Boundary
-Define a reproducible polygon around Lō‘ihi **before** inspecting model results. Record CRS, polygon source/rationale, bounding box, included/excluded structures, buffer size, and local vs. regional intent.
+Define a reproducible polygon around each Indian Ocean study region (ANS, NER, and future candidates) **before** inspecting model results. Record CRS, polygon source/rationale, bounding box, included/excluded structures, buffer size, and local vs. regional intent.
 
 ## 3. Dataset Inventory Schema (17 Fields)
 `dataset_id`, `provider`, `product_title`, `cruise_or_survey_id`, `url`, `download_date`, `acquisition_start/end`, `modality`, `native_format`, `native_crs`, `native_resolution`, `spatial_coverage`, `uncertainty`, `processing_level`, `licence`, `checksum` (SHA-256), `notes`.

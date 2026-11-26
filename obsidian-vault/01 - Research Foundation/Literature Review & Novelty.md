@@ -21,7 +21,7 @@ created: 2026-11-26
 - **F. Environmental performance disparity:** Group-robust learning, worst-group performance, spatial fairness, DRO—using scientifically meaningful strata (terrain complexity, depth regime, survey quality, modality availability) rather than demographic fairness.
 
 ## 2. Provisional Novelty Assessment
-- **Low / Established:** ML on Lō‘ihi alone; bathymetry + gravity; generic multimodal anomaly detection.
+- **Low / Established:** ML on Indian Ocean seamounts/ridges alone; bathymetry + gravity; generic multimodal anomaly detection.
 - **Promising:** Resolution-mismatch benchmark, sensor degradation benchmark, constrained adversarial evaluation, robustness under missing modalities.
 - **Potentially distinctive:** Joint robustness and environmental reliability (requires formal systematic review).
 

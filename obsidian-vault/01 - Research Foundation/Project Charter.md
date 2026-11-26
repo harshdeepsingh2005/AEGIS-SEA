@@ -23,13 +23,13 @@ created: 2026-11-26
 ## 2. Problem Statement & Primary Objective
 Marine geophysical datasets (bathymetry, gravity, magnetics, multibeam, earthquake catalogs) differ in spatial resolution, sampling geometry, observation period, uncertainty, and coverage. Fused ML models may learn survey-density, interpolation, missingness, or sensor artifacts instead of geological structure, and produce unstable anomaly scores under degradation or perturbation.
 
-**Primary objective:** Develop and evaluate a reproducible multimodal geophysical anomaly-detection workflow for Lō‘ihi Seamount, quantify how resolution mismatch, incomplete coverage, measurement degradation, and constrained adversarial perturbations affect outputs, and test whether modality-aware training and uncertainty-aware inference improve reliability.
+**Primary objective:** Develop and evaluate a reproducible multimodal geophysical anomaly-detection workflow for the Indian Ocean (initially instantiated on ANS and NER), quantify how resolution mismatch, incomplete coverage, measurement degradation, and constrained adversarial perturbations affect outputs, and test whether modality-aware training and uncertainty-aware inference improve reliability.
 
 ## 3. Scope Boundaries
 
 | In Scope | Out of Scope (unless separately approved) |
 |---|---|
-| Publicly accessible geophysical datasets around Lō‘ihi | Predicting volcanic eruptions or real-time hazard forecasting |
+| Publicly accessible geophysical datasets across the Indian Ocean (currently ANS & NER) | Predicting volcanic eruptions or real-time hazard forecasting |
 | Bathymetry as primary spatial foundation | Treating anomaly scores as proof of geological novelty |
 | Verified gravity & magnetic data; multibeam & coverage metadata | Claiming global seamount generalization from one study area |
 | Earthquake catalogs as auxiliary, temporally qualified features | Fabricating labels or converting synthetic labels to ground truth |

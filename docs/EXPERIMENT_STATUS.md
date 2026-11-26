@@ -1,0 +1,18 @@
+# Authoritative Experiment Status Registry
+
+Status vocabulary: `proposed` | `implemented` | `synthetic-tested` | `real-data-run` | `independently-reproduced` | `manuscript-reported`
+
+| ID | Experiment | Paper | Region(s) | Seed | Status | Output Paths | Known Caveats |
+|---|---|---|---|---:|---|---|---|
+| **E1–E2** | Single-modality baselines (Bathymetry, Gravity) | Paper 1 | ANS, NER | 42 | `manuscript-reported` | `data/processed/{ans,ner}/baseline_scores.csv` | Unsupervised unusualness scores; no pixel-level ground truth |
+| **E5** | Combined early-fusion PCA & Isolation Forest | Paper 1 | ANS, NER | 42 | `manuscript-reported` | `data/processed/{ans,ner}/baseline_scores.csv` | Isolation Forest reported in CSV; Paper 1 tables focus on PCA |
+| **E8a** | `2×` raster-space resolution degradation (`sigma=1.0` px) | Paper 1 | ANS, NER | 7 | `manuscript-reported` | `data/processed/spatial_cv_summary.csv`, `robustness.csv` | Gaussian smoothing proxy on bathymetry before derivatives |
+| **E8b** | `4×` raster-space resolution degradation (`sigma=2.0` px) | Paper 1 | ANS, NER | 7 | `manuscript-reported` | `data/processed/spatial_cv_summary.csv` | Gaussian smoothing proxy on bathymetry before derivatives |
+| **E9** | Modality dropout (Bathymetry missing, Gravity missing) | Paper 1 | ANS, NER | 7 | `manuscript-reported` | `data/processed/spatial_cv_summary.csv` | Combined PCA sets missing features to 0; Late Fusion omits branch |
+| **E10** | Standardized Gaussian noise (`sigma=0.20`) | Paper 1 | ANS, NER | 7 | `manuscript-reported` | `data/processed/spatial_cv_summary.csv` | Standardized feature-space noise, not calibrated sensor noise |
+| **E11** | Bounded $L_\infty$ PCA residual step (`eps=0.10`) | Paper 1 / 2 | ANS, NER | 7 | `manuscript-reported` | `data/processed/spatial_cv_summary.csv` | Preliminary stress test only; not a full Paper 2 threat model |
+| **E12** | Late-Fusion per-modality score aggregation | Paper 1 | ANS, NER | 42/7 | `manuscript-reported` | `data/processed/defense_comparison.csv`, `spatial_cv_summary.csv` | Improves dropout & transfer; degrades under isotropic noise (`0.20`) |
+| **E13** | Cross-region transfer (`ANS <-> NER`) | Paper 1 | ANS, NER | 42 | `manuscript-reported` | `data/processed/cross_region_transfer.csv` | Measures agreement with target in-region reference, not ground truth |
+| **G2** | Geological reference peak cross-check | Paper 1 / 3 | ANS, NER | 42 | `manuscript-reported` | `data/references/geological_features.csv`, `data/processed/reference_matches.csv` | Bounding-box spatial matching against published studies |
+| **E3** | Magnetic modality integration | Backlog | TBD | — | `proposed` | — | Excluded until Gate 1 coverage/quality passes |
+

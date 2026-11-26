@@ -78,7 +78,7 @@ Use this as an evaluation concept rather than assuming conventional demographic 
 
 | Candidate contribution | Initial assessment | Required evidence |
 |---|---|---|
-| ML applied to Lō‘ihi | Low novelty by itself | Prior-art review |
+| ML applied to Indian Ocean seamounts/ridges | Low novelty by itself | Prior-art review |
 | Bathymetry plus gravity | Established direction | Compare recent seamount literature |
 | Adding magnetic/seismic modalities | Potentially useful, not automatically novel | Verify data and search prior work |
 | Multimodal anomaly detection | Broad field already exists | Identify method-specific gap |
@@ -93,7 +93,7 @@ Use this as an evaluation concept rather than assuming conventional demographic 
 Search combinations of the following terms in Google Scholar, Crossref, OpenAlex, IEEE Xplore, AGU/Wiley, ScienceDirect, SpringerLink and relevant conference proceedings:
 
 - `seamount detection deep learning gravity bathymetry`
-- `Loihi seamount magnetic anomaly bathymetry multibeam`
+- `Indian Ocean seamount ridge gravity anomaly bathymetry multibeam`
 - `multimodal geophysical machine learning anomaly detection`
 - `geophysical data fusion missing modality uncertainty`
 - `adversarial robustness geophysical machine learning`
@@ -134,7 +134,7 @@ Create a spreadsheet with these fields:
 
 A defensible provisional statement is:
 
-> This study investigates the reliability of multimodal geophysical anomaly detection under heterogeneous spatial resolution, incomplete modality coverage and constrained measurement perturbations. Using Lō‘ihi Seamount as a case study, it evaluates the contribution of individual geophysical modalities, quantifies sensitivity to data degradation and tests whether modality-aware training improves prediction stability across spatially separated environmental regimes.
+> This study investigates the reliability of multimodal geophysical anomaly detection under heterogeneous spatial resolution, incomplete modality coverage and constrained measurement perturbations. Using contrasting Indian Ocean volcanic structures (Afanasy Nikitin Seamount and Ninety East Ridge) as initial case studies, it evaluates the contribution of individual geophysical modalities, quantifies sensitivity to data degradation and tests whether modality-aware training improves prediction stability across spatially separated environmental regimes.
 
 Do not use “first”, “novel” or “state-of-the-art” in the final paper unless the literature review and comparative experiments support those claims.
 

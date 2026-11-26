@@ -8,7 +8,7 @@ The manuscript should introduce a reproducible evaluation methodology and report
 
 ## 2. Working title
 
-*Reliability and Adversarial Robustness of Multimodal Geophysical Anomaly Detection Under Spatial and Sensor Uncertainty: A Case Study of Lō‘ihi Seamount*
+*Reliability and Adversarial Robustness of Multimodal Geophysical Anomaly Detection Under Spatial and Sensor Uncertainty: Case Studies in the Indian Ocean*
 
 Alternative:
 *Evaluating Multimodal Geophysical Anomaly Detection Under Resolution Mismatch, Missing Data and Constrained Perturbations*

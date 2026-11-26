@@ -1,0 +1,5 @@
+feature_id,region,feature_name,feature_type,lon_min,lon_max,lat_min,lat_max,depth_range_m,source_citation,doi,confidence,notes
+GEO-ANS-01,ANS,Afanasy Nikitin Seamount Main Summit & Guyot Scarp,Seamount plateau / guyot,82.60,83.40,-3.50,-2.70,-2500 to -1460,"Krishna et al. (2014); Paul et al. (1990)",10.1007/s12040-013-0392-x,High,Main volcanic edifice and flat-topped summit plateau in Central Indian Basin
+GEO-ANS-02,ANS,ANS Northern Secondary Elevated Highs & Margin,Secondary volcanic highs / flank,82.50,83.20,-2.60,-2.10,-4800 to -3200,Krishna et al. (2014),10.1007/s12040-013-0392-x,Medium,Northern secondary elevated highs and flank scarps described in multibeam profiles
+GEO-NER-01,NER,Ninetyeast Ridge Crest & Bounding Scarps (11S),Aseismic ridge crest & fault scarps,88.40,89.20,-11.50,-10.80,-3500 to -1468,Sreejith & Krishna (2013),10.1002/jgrb.50383,High,Elevated ridge crest and steep bounding scarps with positive free-air gravity anomaly
+

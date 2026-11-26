@@ -25,7 +25,8 @@ def run_spatial_cv(region, npz_path, bathy_path, grav_path, n_blocks=5, seed=7):
     blocks = assign_spatial_blocks(coords, n_blocks=n_blocks)
     rng = np.random.default_rng(seed)
 
-    # Precompute 4x degraded features once for the whole sampled set
+    # Precompute 2x and 4x degraded features once for the whole sampled set
+    X_deg2 = extract_resolution_degraded_features(bathy_path, grav_path, rc, sigma_px=1.0)
     X_deg4 = extract_resolution_degraded_features(bathy_path, grav_path, rc, sigma_px=2.0)
 
     block_rows = []
@@ -65,7 +66,12 @@ def run_spatial_cv(region, npz_path, bathy_path, grav_path, n_blocks=5, seed=7):
         lf_bdrop = _score_late_fusion(lf, X_te, bathy_missing=True)
         lf_gdrop = _score_late_fusion(lf, X_te, grav_missing=True)
 
-        # 3. E8 Raster-space 4x resolution degradation
+        # 3. E8 Raster-space 2x and 4x resolution degradation
+        X_te_deg2 = X_deg2[te]
+        fin2 = np.isfinite(X_te_deg2).all(axis=1)
+        c_deg2 = _pca_err(c_sc, c_pca, X_te_deg2[fin2])
+        lf_deg2 = _score_late_fusion(lf, X_te_deg2[fin2])
+
         X_te_deg = X_deg4[te]
         fin = np.isfinite(X_te_deg).all(axis=1)
         c_deg4 = _pca_err(c_sc, c_pca, X_te_deg[fin])
@@ -81,6 +87,7 @@ def run_spatial_cv(region, npz_path, bathy_path, grav_path, n_blocks=5, seed=7):
             ("noise_0.20", c_clean, c_noise, lf_clean, lf_noise),
             ("bathy_missing", c_clean, c_bdrop, lf_clean, lf_bdrop),
             ("gravity_missing", c_clean, c_gdrop, lf_clean, lf_gdrop),
+            ("res_deg_2x", c_clean[fin2], c_deg2, lf_clean[fin2], lf_deg2),
             ("res_deg_4x", c_clean[fin], c_deg4, lf_clean[fin], lf_deg4),
             ("pca_linf_0.10", c_clean, c_adv, lf_clean, lf_clean),  # lf_clean placeholder for combined-only attack
         ]

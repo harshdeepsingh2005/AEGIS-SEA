@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Establish which geophysical observations are actually available around Lō‘ihi, at what resolution, over what geographic and temporal extent, with what uncertainty and under what licence. Dataset feasibility is a project gate, not an administrative task.
+Establish which geophysical observations are actually available across candidate Indian Ocean study regions (currently Afanasy Nikitin Seamount and Ninety East Ridge), at what resolution, over what geographic and temporal extent, with what uncertainty and under what licence. Dataset feasibility is a project gate, not an administrative task.
 
 ## 2. Candidate datasets
 

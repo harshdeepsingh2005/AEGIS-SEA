@@ -30,8 +30,9 @@ created: 2026-11-26
   - Late-fusion per-modality score aggregation ($S(x) = \frac{1}{|M|} \sum_{m \in M} E_m(x)/\bar{E}_{m,\text{train}}$) fixes `ANS -> NER` collapse (`-0.134 -> 0.936`, top-5% `0.470 -> 0.957`) and improves all missing-modality benchmarks. See `data/processed/defense_comparison.csv`.
 - **Gate 2, 5-Block Spatial CV, Figures & Manuscript Integration (2026-11-26):**
   - Fixed raster-edge derivative cliff in `src/geodata.py` via 1-px `binary_erosion` mask around `NaN`s.
-  - Verified 7 DOIs in `paper/references.bib`; cross-referenced 5-block OOF peaks against Krishna et al. (2014), Paul et al. (1990), and Sreejith & Krishna (2013).
-  - Ran 5-block spatial CV (`src/spatial_cv.py` -> `spatial_cv_summary.csv`), generated 3 publication figures (`reports/figures/fig1..fig3.png`), and integrated all verified results into `paper/manuscript.md`.
+  - Verified 7 DOIs in `paper/references.bib`; created reproducible geological reference catalogue (`data/references/geological_features.csv`) and spatial matching (`src/geo_validate.py` -> `data/processed/reference_matches.csv`).
+  - Ran 5-block spatial CV (`src/spatial_cv.py` -> `spatial_cv_summary.csv`, including both `res_deg_2x` and `res_deg_4x`), generated 3 publication figures (`reports/figures/fig1..fig3.png`), and compiled IEEEtran PDF (`paper/manuscript.pdf`).
+  - Established governance docs (`docs/RESEARCH_DECISIONS.md`, `docs/MASTER_RESEARCH_STRATEGY.md`, `docs/EXPERIMENT_STATUS.md`) for the 3-paper Indian Ocean programme.
 
 ## 2. Hard Scientific & Engineering Invariants
 1. **No fabricated results:** Never invent metrics, geological labels, maps, or conclusions.

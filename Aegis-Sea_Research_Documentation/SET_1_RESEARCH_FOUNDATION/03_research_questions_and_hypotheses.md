@@ -82,7 +82,7 @@ Choose a small number before experiments:
 
 ## 6. Proposed contributions
 
-1. A documented geophysical data-preparation and quality-metadata workflow for Lō‘ihi.
+1. A documented geophysical data-preparation and quality-metadata workflow for Indian Ocean case studies (ANS and NER).
 2. A comparative evaluation of single-modality and multimodal anomaly detection.
 3. A controlled benchmark of spatial-resolution mismatch and modality degradation.
 4. A constrained adversarial evaluation protocol for geophysical inputs.

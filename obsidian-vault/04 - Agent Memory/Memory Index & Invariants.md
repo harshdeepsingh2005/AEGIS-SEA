@@ -35,6 +35,9 @@ created: 2026-11-26
   - Established governance docs (`docs/RESEARCH_DECISIONS.md`, `docs/MASTER_RESEARCH_STRATEGY.md`, `docs/EXPERIMENT_STATUS.md`) for the 3-paper Indian Ocean programme.
 - **Paper 2 Adversarial Benchmark Executed (`src/adversarial.py`, 2026-11-26):**
   - Evaluated `TM-1` (feature $L_\infty$), `TM-2` (smooth bathymetry $\le 50\text{ m}$), and `TM-4` (adaptive Late Fusion) with matched random controls (`experiments/paper_02_adversarial/`). On ANS, Late Fusion shows `32.5%` adaptive top-5% suppression (`Spearman 0.364`) and `14.0%` smooth relief-flatten suppression vs. `1.3%` for Combined PCA.
+- **Paper 3 Geological Characterisation Foundation Executed (`src/geological_clusters.py`, 2026-11-26):**
+  - Created `data/metadata/indian_ocean_candidate_regions.csv` (ANS, NER implemented; CARL, CHAG, BROK, RTJ `candidate-pending-gate-1`).
+  - Extracted top-1% coherent clusters (`>=10` cells): ANS `18` clusters (`17` matched to `GEO-ANS-01/02`, `1` unmatched); NER `16` clusters (`NER-C13` matched to `GEO-NER-01`, `15` western-scarp/eastern-trough clusters flagged unmatched for Paper 3 reference expansion).
 
 ## 2. Hard Scientific & Engineering Invariants
 1. **No fabricated results:** Never invent metrics, geological labels, maps, or conclusions.

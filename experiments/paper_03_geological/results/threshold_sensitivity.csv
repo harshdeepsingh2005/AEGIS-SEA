@@ -1,0 +1,7 @@
+region,top_fraction,total_selected_cells,total_components,coherent_clusters_ge10,coherent_cells,isolated_cells_lt10
+ANS,0.01,1500,685,18,321,1179
+ANS,0.02,3000,1287,36,664,2336
+ANS,0.05,7500,2384,163,2817,4683
+NER,0.01,1500,741,16,242,1258
+NER,0.02,3000,1176,48,929,2071
+NER,0.05,7500,2600,134,2556,4944

@@ -1,0 +1,58 @@
+{
+  "bathymetry": {
+    "path": "data/raw/chag/bathymetry.tif",
+    "crs": "EPSG:32743",
+    "width": 724,
+    "height": 724,
+    "transform": [
+      461.3223272905092,
+      0.0,
+      55671.310102418414,
+      0.0,
+      -461.3223272905092,
+      9502759.206718594,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "resolution_map_units": [
+      461.3223272905092,
+      461.3223272905092
+    ],
+    "bounds": [
+      55671.310102418414,
+      9168761.841760265,
+      389668.6750607471,
+      9502759.206718594
+    ]
+  },
+  "gravity": {
+    "source": "data/raw/chag/gravity.tif",
+    "crs": "EPSG:32743",
+    "width": 182,
+    "height": 182,
+    "bounds": [
+      55895.835382226505,
+      9168150.4089547,
+      390796.10528595565,
+      9503050.67885843
+    ],
+    "resolution": [
+      1840.1113730974128,
+      1840.1113730974128
+    ],
+    "nodata": NaN
+  },
+  "alignment": "gravity reprojected to bathymetry grid using bilinear interpolation",
+  "feature_names": [
+    "bathymetry",
+    "bathymetry_slope",
+    "bathymetry_roughness",
+    "gravity",
+    "gravity_gradient_magnitude"
+  ],
+  "valid_overlap_cells_before_sampling": 516573,
+  "sampled_cells_after_filtering": 150000,
+  "random_seed": 42,
+  "warning": "Target grid does not increase native information content of source data."
+}

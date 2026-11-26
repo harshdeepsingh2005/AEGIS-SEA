@@ -27,3 +27,8 @@ paper/*.log
 paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
+manuscripts/*/*.aux
+manuscripts/*/*.bbl
+manuscripts/*/*.blg
+manuscripts/*/*.log
+manuscripts/*/*.out

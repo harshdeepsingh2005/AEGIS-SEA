@@ -1,0 +1,58 @@
+{
+  "bathymetry": {
+    "path": "data/raw/brok/bathymetry.tif",
+    "crs": "EPSG:32746",
+    "width": 683,
+    "height": 787,
+    "transform": [
+      431.2454249083841,
+      0.0,
+      593743.3204386223,
+      0.0,
+      -431.2454249083841,
+      6736432.629161039,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "resolution_map_units": [
+      431.2454249083841,
+      431.2454249083841
+    ],
+    "bounds": [
+      593743.3204386223,
+      6397042.479758142,
+      888283.9456510486,
+      6736432.629161039
+    ]
+  },
+  "gravity": {
+    "source": "data/raw/brok/gravity.tif",
+    "crs": "EPSG:32746",
+    "width": 186,
+    "height": 215,
+    "bounds": [
+      593934.3727012854,
+      6396193.015865092,
+      889215.9903188488,
+      6737513.165261738
+    ],
+    "resolution": [
+      1587.5355785890506,
+      1587.5355785890506
+    ],
+    "nodata": NaN
+  },
+  "alignment": "gravity reprojected to bathymetry grid using bilinear interpolation",
+  "feature_names": [
+    "bathymetry",
+    "bathymetry_slope",
+    "bathymetry_roughness",
+    "gravity",
+    "gravity_gradient_magnitude"
+  ],
+  "valid_overlap_cells_before_sampling": 510471,
+  "sampled_cells_after_filtering": 150000,
+  "random_seed": 42,
+  "warning": "Target grid does not increase native information content of source data."
+}

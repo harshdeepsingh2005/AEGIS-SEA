@@ -1,8 +1,7 @@
 region_id,region_name,geomorphic_type,lon_min,lon_max,lat_min,lat_max,utm_crs,gate1_status,scientific_rationale
 ANS,Afanasy Nikitin Seamount,Isolated intraplate guyot/seamount,81.5,84.5,-4.5,-1.5,EPSG:32744,implemented,Primary case study: isolated Late Cretaceous volcanic edifice in Central Indian Basin
 NER,Ninety East Ridge (11S segment),Linear aseismic hotspot ridge,87.5,90.5,-11.5,-8.5,EPSG:32745,implemented,External validation: steep linear ridge & bounding fracture scarps
-CARL,Carlsberg Ridge (central segment),Active slow-spreading mid-ocean ridge,62.0,65.0,2.0,5.0,EPSG:32641,candidate-pending-gate-1,Contrasting active spreading-ridge axial valley & transform faults
-CHAG,Chagos-Laccadive Ridge (Chagos Bank),Carbonate-capped volcanic hotspot ridge,71.0,74.0,-7.5,-4.5,EPSG:32743,candidate-pending-gate-1,Shallow bank-to-abyssal transition and steep western scarp
-BROK,Broken Ridge (eastern scarp),Rifted oceanic plateau,94.0,97.0,-32.5,-29.5,EPSG:32746,candidate-pending-gate-1,Southern Indian Ocean rifted plateau with strong free-air gravity gradient
-RTJ,Rodriguez Triple Junction,Ridge-ridge-ridge plate boundary,68.5,71.5,-27.0,-24.0,EPSG:32742,candidate-pending-gate-1,Complex triple-junction tectonics and hydrothermal vent setting
-
+CARL,Carlsberg Ridge (central segment),Active slow-spreading mid-ocean ridge,62.0,65.0,2.0,5.0,EPSG:32641,implemented,Contrasting active spreading-ridge axial valley & transform faults (201 USGS events)
+CHAG,Chagos-Laccadive Ridge (Chagos Bank),Carbonate-capped volcanic hotspot ridge,71.0,74.0,-7.5,-4.5,EPSG:32743,implemented,Shallow bank-to-abyssal transition and steep western scarp
+BROK,Broken Ridge (eastern scarp),Rifted oceanic plateau,94.0,97.0,-32.5,-29.5,EPSG:32746,implemented,Southern Indian Ocean rifted plateau with strong free-air gravity gradient
+RTJ,Rodriguez Triple Junction,Ridge-ridge-ridge plate boundary,68.5,71.5,-27.0,-24.0,EPSG:32742,implemented,Complex triple-junction tectonics and hydrothermal vent setting

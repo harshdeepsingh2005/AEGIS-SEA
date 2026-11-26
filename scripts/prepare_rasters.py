@@ -10,16 +10,12 @@ from rasterio.warp import Resampling, calculate_default_transform, reproject
 from scipy.io import netcdf_file
 
 REGIONS = {
-    "ans": {
-        "name": "Afanasy Nikitin Seamount (Central Indian Basin)",
-        "bounds_4326": (81.5, -4.5, 84.5, -1.5),
-        "target_crs": "EPSG:32744",  # WGS 84 / UTM zone 44S
-    },
-    "ner": {
-        "name": "Ninety East Ridge segment (Eastern Indian Ocean)",
-        "bounds_4326": (87.5, -11.5, 90.5, -8.5),
-        "target_crs": "EPSG:32745",  # WGS 84 / UTM zone 45S
-    },
+    "ans": {"name": "Afanasy Nikitin Seamount", "bounds_4326": (81.5, -4.5, 84.5, -1.5), "target_crs": "EPSG:32744"},
+    "ner": {"name": "Ninety East Ridge (11S)", "bounds_4326": (87.5, -11.5, 90.5, -8.5), "target_crs": "EPSG:32745"},
+    "carl": {"name": "Carlsberg Ridge", "bounds_4326": (62.0, 2.0, 65.0, 5.0), "target_crs": "EPSG:32641"},
+    "chag": {"name": "Chagos-Laccadive Ridge (Chagos Bank)", "bounds_4326": (71.0, -7.5, 74.0, -4.5), "target_crs": "EPSG:32743"},
+    "brok": {"name": "Broken Ridge", "bounds_4326": (94.0, -32.5, 97.0, -29.5), "target_crs": "EPSG:32746"},
+    "rtj": {"name": "Rodriguez Triple Junction", "bounds_4326": (68.5, -27.0, 71.5, -24.0), "target_crs": "EPSG:32742"},
 }
 
 
@@ -48,17 +44,14 @@ def _load_nc_subset(nc_path, bounds_4326):
     lat_idx = np.where((lats >= lat_min) & (lats <= lat_max))[0]
     lon_idx = np.where((lons >= lon_min) & (lons <= lon_max))[0]
     sub = data[np.ix_(lat_idx, lon_idx)].astype("float32")
-    sub_lats, sub_lons = lats[lat_idx], lons[lon_idx]
-    return sub, sub_lats, sub_lons, var_name
+    return sub, lats[lat_idx], lons[lon_idx], var_name
 
 
 def _load_xyz_grid(xyz_path):
     d = np.loadtxt(xyz_path, dtype="float64")
-    lons = np.unique(d[:, 0])
-    lats = np.unique(d[:, 1])
+    lons, lats = np.unique(d[:, 0]), np.unique(d[:, 1])
     if len(lons) * len(lats) != len(d):
         raise ValueError(f"Expected complete regular grid in {xyz_path}, got {len(d)} != {len(lons)}x{len(lats)}")
-    # Sort descending lat, ascending lon for north-up raster
     order = np.lexsort((d[:, 0], -d[:, 1]))
     grid = d[order, 2].reshape(len(lats), len(lons)).astype("float32")
     return grid, lats[::-1], lons, "free_air_gravity_mGal"
@@ -106,38 +99,23 @@ def process_to_utm(src_path, dst_path, bounds_4326, target_crs):
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(
-        dst_path,
-        "w",
-        driver="GTiff",
-        height=dst_h,
-        width=dst_w,
-        count=1,
-        dtype="float32",
-        crs=target_crs,
-        transform=dst_transform,
-        nodata=np.nan,
-        compress="deflate",
+        dst_path, "w", driver="GTiff", height=dst_h, width=dst_w, count=1,
+        dtype="float32", crs=target_crs, transform=dst_transform, nodata=np.nan, compress="deflate",
     ) as dst:
         dst.write(dst_arr, 1)
 
     valid_pct = 100.0 * float(np.isfinite(dst_arr).sum()) / float(dst_arr.size)
     return {
-        "source": str(src_path),
-        "variable": var_name,
-        "sha256_source": sha256_file(src_path),
-        "native_crs": "EPSG:4326",
-        "native_resolution_deg": [round(dlon, 6), round(dlat, 6)],
-        "target_crs": target_crs,
-        "target_resolution_m": [round(abs(dst_transform.a), 2), round(abs(dst_transform.e), 2)],
-        "shape": [dst_h, dst_w],
-        "valid_pct": round(valid_pct, 2),
-        "min": round(float(np.nanmin(dst_arr)), 2),
-        "max": round(float(np.nanmax(dst_arr)), 2),
+        "source": str(src_path), "variable": var_name, "sha256_source": sha256_file(src_path),
+        "native_crs": "EPSG:4326", "native_resolution_deg": [round(dlon, 6), round(dlat, 6)],
+        "target_crs": target_crs, "target_resolution_m": [round(abs(dst_transform.a), 2), round(abs(dst_transform.e), 2)],
+        "shape": [dst_h, dst_w], "valid_pct": round(valid_pct, 2),
+        "min": round(float(np.nanmin(dst_arr)), 2), "max": round(float(np.nanmax(dst_arr)), 2),
     }
 
 
 def main():
-    p = argparse.ArgumentParser(description="Prepare Indian Ocean GeoTIFFs (ANS & NER)")
+    p = argparse.ArgumentParser(description="Prepare Indian Ocean GeoTIFFs")
     p.add_argument("--region", choices=sorted(REGIONS), required=True)
     p.add_argument("--bathymetry-in", required=True)
     p.add_argument("--gravity-in", required=True)

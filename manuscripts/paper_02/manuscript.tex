@@ -1,0 +1,80 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Adversarial Threat Models and Adaptive Robustness Evaluation for Multimodal Geophysical Anomaly Detection in the Indian Ocean}
+
+\author{\IEEEauthorblockN{Harshdeep Singh, Aditya Vardhan Singh, Vaibhav Mohanty, Shubhaayu Madaan, Poorv Patidar}
+\IEEEauthorblockA{\textit{Lovely Professional University}\\
+Phagwara, Punjab, India}}
+
+\maketitle
+
+\begin{abstract}
+We evaluate the adversarial vulnerability of multimodal geophysical anomaly detectors under explicit, physically and instrumentally constrained threat models across two Indian Ocean structures: Afanasy Nikitin Seamount (ANS) and Ninety East Ridge (NER). Separating measurement degradation from model-directed perturbations, we test white-box feature-space $L_\infty$ attacks (TM-1), spatially smooth raster-space bathymetry perturbations bounded by $\le 50\text{ m}$ (TM-2), white-box adaptive attacks against decoupled Late-Fusion PCA (TM-4), and PCA-to-Isolation-Forest transfer attacks (TM-5), each paired with matched random controls. On ANS at $\varepsilon = 0.10$, adaptive Late-Fusion suppression drops Spearman rank correlation to $0.364$ and suppresses $32.5\%$ of top-5\% anomalies, while matched random $L_\infty$ perturbations suppress $58.9\%$. Under spatially smooth bathymetry flattening ($\le 50\text{ m}$), Late Fusion loses $14.0\%$ of ANS top-5% anomalies compared to $1.3\%$ for Combined PCA. Noise-augmented autoencoder training reduces 3-seed ensemble variance ($0.352$ to $0.328$ on ANS; $0.873$ to $0.776$ on NER) without resolving isotropic noise sensitivity, demonstrating that decoupled fusion requires explicit uncertainty weighting rather than uniform averaging.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Adversarial robustness, threat model, adaptive attack, multimodal anomaly detection, marine geophysics, Indian Ocean.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Paper 1 established that late-fusion per-modality score aggregation eliminates cross-region transfer collapse and stabilizes missing-modality rankings, while exposing sensitivity to isotropic feature noise. A critical open question is whether decoupled detectors remain vulnerable to targeted, model-directed perturbations constrained by plausible geophysical bounds. Unlike arbitrary Gaussian noise, an adversarial evaluation requires an explicit threat model specifying attacker knowledge, accessible modalities, perturbation budgets, and matched non-targeted controls.
+
+\section{Threat Models and Defense Formulation}
+We evaluate four threat models on held-out spatial blocks of ANS (`EPSG:32744`) and NER (`EPSG:32745`):
+\begin{enumerate}
+    \item \textbf{TM-1 (White-box Feature $L_\infty$):} Perturbs standardized features within $\varepsilon = 0.10$ along the Combined PCA residual gradient ($+r$ inflation, $-r$ suppression).
+    \item \textbf{TM-2 (Spatially Smooth Bathymetry):} Perturbs raw bathymetry within $\pm 50\text{ m}$ using Gaussian-smoothed relief flattening ($\sigma = 2.0\text{ px}$) and recomputes slope and roughness.
+    \item \textbf{TM-4 (Adaptive Late Fusion):} White-box attacker with full access to both decoupled PCA branches and normalization scales, simultaneously suppressing both branches ($-r_b, -r_g$).
+    \item \textbf{TM-5 (Transfer Attack):} Applies PCA-derived perturbations against an Isolation Forest detector.
+\end{enumerate}
+Each attack is paired with a matched Rademacher or smooth random control at the identical $L_\infty$ budget. We also evaluate Defense C (noise-augmented MLP Autoencoder training at $\sigma_{\text{aug}} = 0.20$ across 3 seeds).
+
+\section{Experimental Results}
+Table~\ref{tab:p2} and Fig.~\ref{fig:p2} summarize the adversarial benchmark. On ANS, Late Fusion is substantially more vulnerable to both adaptive $L_\infty$ suppression ($32.5\%$ top-5\% loss, $\rho = 0.364$) and smooth $50\text{ m}$ relief flattening ($14.0\%$ loss vs. $1.3\%$ for Combined PCA). On NER, steep ridge scarps keep top-5\% overlap high ($0.991$ under TM-4), though TM-1 suppression shifts mid-rank cells ($\rho = 0.494$). Noise-augmented autoencoder training reduces ensemble std ($0.352 \to 0.328$ on ANS; $0.873 \to 0.776$ on NER) without improving ANS noise Spearman ($\rho = 0.076$ vs. $0.074$).
+
+\begin{table}[t]
+\centering
+\caption{Paper 2 Adversarial Benchmark ($\varepsilon = 0.10$ / $\Delta B \le 50\text{ m}$)}
+\label{tab:p2}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Region & TM & Model / Condition & $\rho$ & Top-5\% & Supp. Rate \\
+\midrule
+ANS & TM-1 & Combined PCA / random & 0.939 & 0.742 & 25.8\% \\
+ANS & TM-1 & Combined PCA / suppress & 0.948 & 1.000 & 0.0\% \\
+ANS & TM-4 & Late Fusion / random & 0.361 & 0.411 & 58.9\% \\
+ANS & TM-4 & Late Fusion / adaptive supp. & 0.364 & 0.675 & 32.5\% \\
+ANS & TM-5 & IsoForest / transfer supp. & 0.983 & 0.934 & 6.6\% \\
+ANS & TM-2 & Combined / smooth 50 m & 0.999 & 0.987 & 1.3\% \\
+ANS & TM-2 & Late Fusion / smooth 50 m & 0.969 & 0.860 & 14.0\% \\
+\midrule
+NER & TM-1 & Combined PCA / suppress & 0.494 & 0.999 & 0.1\% \\
+NER & TM-4 & Late Fusion / adaptive supp. & 0.956 & 0.991 & 0.9\% \\
+NER & TM-5 & IsoForest / transfer supp. & 0.993 & 0.983 & 1.7\% \\
+NER & TM-2 & Late Fusion / smooth 50 m & 0.996 & 0.997 & 0.3\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_adversarial.png}
+\caption{Top-5\% anomaly suppression rate across threat models TM-1, TM-2, TM-4, and matched controls for ANS and NER.}
+\label{fig:p2}
+\end{figure}
+
+\section{Conclusion}
+Adversarial vulnerability in multimodal geophysical detectors is strongly regime- and architecture-dependent: decoupled Late Fusion resists cross-region shift but exhibits higher susceptibility to feature-space and smooth bathymetric perturbations on lower-relief edifices like ANS.
+
+\end{document}

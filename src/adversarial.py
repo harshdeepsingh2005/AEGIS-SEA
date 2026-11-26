@@ -68,6 +68,13 @@ def _eval_tm1_and_tm4(X_tr, X_te, region, eps=0.10, seed=7):
     )
     _add("TM-4", "Late_Fusion", f"random_linf_{eps}", lf_clean, lf_rand)
     _add("TM-4", "Late_Fusion", f"adaptive_suppress_linf_{eps}", lf_clean, lf_supp)
+
+    # TM-5: Transfer attack (PCA residual perturbation evaluated against Isolation Forest)
+    from sklearn.ensemble import IsolationForest
+    iso = IsolationForest(n_estimators=200, contamination="auto", random_state=42, n_jobs=-1).fit(Z_te[:1] if len(Z_te) == 0 else c_sc.transform(X_tr))
+    iso_clean = -iso.score_samples(Z_te)
+    iso_xfer_supp = -iso.score_samples(Z_te - eps * c_dir)
+    _add("TM-5", "IsolationForest", f"pca_transfer_suppress_{eps}", iso_clean, iso_xfer_supp)
     return rows
 
 

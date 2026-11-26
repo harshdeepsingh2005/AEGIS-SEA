@@ -43,6 +43,10 @@ created: 2026-11-26
   - USGS FDSN Gate 1 seismicity check: ANS (`7` events) & NER (`4` events) → NO-GO; Carlsberg Ridge `CARL` (`201` events) → viable for Paper 3.
   - E6 MLP Autoencoder & Defense C (`ae_and_uncertainty.csv`): Late-Fusion AE fixes `bathy_missing` (`0.959` ANS, `0.995` NER); noise augmentation lowers ensemble std (`0.352->0.328` ANS, `0.873->0.776` NER) without fixing ANS `noise_0.20`.
   - E14 Environmental Strata (`environmental_strata.csv`): Steep scarps (`top15%` slope) are more noise-resilient (`NER 0.835 vs 0.338`) but worst-stratum under `bathy_missing` on ANS (`0.648` top-5%).
+- **Full 3-Paper Programme & 6-Region Indian Ocean Expansion Completed (2026-11-26):**
+  - Acquired, projected, and ran `src.run_pipeline` + `src.geological_clusters` across all 6 Indian Ocean regions (`ANS`, `NER`, `CARL`, `CHAG`, `BROK`, `RTJ`).
+  - Added `TM-5` (`PCA -> IsolationForest` transfer attack) to `src/adversarial.py`.
+  - Compiled IEEEtran PDFs for all 3 papers (`paper/manuscript.pdf`, `manuscripts/paper_02/manuscript.pdf`, `manuscripts/paper_03/manuscript.pdf`).
 
 ## 2. Hard Scientific & Engineering Invariants
 1. **No fabricated results:** Never invent metrics, geological labels, maps, or conclusions.

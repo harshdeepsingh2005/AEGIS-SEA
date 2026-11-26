@@ -94,8 +94,30 @@ def main():
     refs = pd.read_csv("data/references/geological_features.csv")
     sens_rows, cluster_rows = [], []
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.8), constrained_layout=True)
-    for ax, (reg, crs, title) in zip(axes, [("ans", "EPSG:32744", "ANS Top-1% Coherent Clusters"), ("ner", "EPSG:32745", "NER Top-1% Coherent Clusters")]):
+    fig, axes = plt.subplots(2, 3, figsize=(14, 8.5), constrained_layout=True)
+    reg_specs = [
+        ("ans", "EPSG:32744", "ANS (UTM 44S)"),
+        ("ner", "EPSG:32745", "NER (UTM 45S)"),
+        ("carl", "EPSG:32641", "CARL (UTM 41N)"),
+        ("chag", "EPSG:32743", "CHAG (UTM 43S)"),
+        ("brok", "EPSG:32746", "BROK (UTM 46S)"),
+        ("rtj", "EPSG:32742", "RTJ (UTM 42S)"),
+    ]
+    for ax, (reg, crs, title) in zip(axes.ravel(), reg_specs):
+        # Use oof_late_fusion if available, else fall back to combined PCA test/full scores from run_pipeline
+        oof_path = Path(f"data/processed/{reg}/oof_scores.npz")
+        if not oof_path.exists():
+            # Compute 5-block OOF Late-Fusion scores on the fly
+            from .spatial_cv import assign_spatial_blocks
+            from .defenses import _fit_late_fusion, _score_late_fusion
+            d = np.load(f"data/processed/{reg}/feature_dataset.npz")
+            X_r, coords_r = d["X"], d["coords"]
+            blocks = assign_spatial_blocks(coords_r, n_blocks=5)
+            oof_l = np.full(len(X_r), np.nan, dtype="float64")
+            for b in range(5):
+                te = blocks == b
+                oof_l[te] = _score_late_fusion(_fit_late_fusion(X_r[~te]), X_r[te])
+            np.savez_compressed(oof_path, oof_late_fusion=oof_l)
         for frac in (0.01, 0.02, 0.05):
             clusters, sens, coords, s, sel = _extract_clusters(reg, crs, refs, frac=frac, min_cells=10)
             sens_rows.append(sens)
@@ -104,11 +126,11 @@ def main():
                 x_km = (coords[:, 0] - coords[:, 0].min()) / 1000.0
                 y_km = (coords[:, 1] - coords[:, 1].min()) / 1000.0
                 ax.scatter(x_km[~sel], y_km[~sel], c="#d9d9d9", s=0.6, rasterized=True)
-                ax.scatter(x_km[sel], y_km[sel], c="#b2182b", s=2.2, rasterized=True, label="Top-1% OOF Late-Fusion")
-                ax.set_title(f"{title}\n({len(clusters)} coherent clusters ≥10 cells)")
+                ax.scatter(x_km[sel], y_km[sel], c="#b2182b", s=2.2, rasterized=True, label="Top-1% OOF")
+                ax.set_title(f"{title}\n({len(clusters)} clusters ≥10 cells)")
                 ax.set_xlabel("Easting (km)")
                 ax.set_ylabel("Northing (km)")
-                ax.legend(frameon=False, loc="upper right")
+                ax.legend(frameon=False, loc="upper right", fontsize=8)
 
     pd.DataFrame(sens_rows).to_csv(out / "results/threshold_sensitivity.csv", index=False)
     df_c = pd.DataFrame(cluster_rows)

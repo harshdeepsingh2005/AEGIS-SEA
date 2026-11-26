@@ -7,6 +7,9 @@
 \usepackage{url}
 \usepackage{hyperref}
 \usepackage{placeins}
+\usepackage{float}
+\usepackage{cuted}
+\usepackage{capt-of}
 
 \begin{document}
 
@@ -122,16 +125,16 @@ RTJ & 0.05 & 7,500 & 4,074 & 68 & 1,265 & 6,235 \\
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{strip}
 \centering
 \includegraphics[width=0.95\textwidth]{../../experiments/paper_03_geological/figures/fig_p3_clusters.pdf}
-\caption{Top-1\% 5-block out-of-fold Late-Fusion coherent anomaly clusters ($\ge 10$ cells) across all six Indian Ocean study regions.}
+\captionof{figure}{Top-1\% 5-block out-of-fold Late-Fusion coherent anomaly clusters ($\ge 10$ cells) across all six Indian Ocean study regions.}
 \label{fig:p3}
-\end{figure*}
+\end{strip}
 
 A clear morphological split separates concentrated volcanic structures from active plate boundaries. Concentrated edifices and steep linear scarps (ANS, NER, BROK, and CHAG) form 11 to 18 contiguous top-1\% clusters because high anomaly scores cluster tightly along summit rims and bounding fault scarps. In contrast, active spreading-ridge and triple-junction terrains (CARL and RTJ) contain rough, distributed abyssal hills and faulted axial valleys, dispersing the top 1,500 cells across 947 to 1,172 small components and leaving only 2 coherent clusters per region at the 1\% cutoff. Expanding the threshold from 1\% to 5\% increases coherent cluster counts across every setting, reaching 163 on ANS, 134 on NER, 175 on BROK, 142 on CHAG, 116 on CARL, and 68 on RTJ.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\columnwidth]{../../experiments/paper_03_geological/figures/fig_p3_sensitivity.pdf}
 \caption{Coherent cluster count ($\ge 10$ cells) across top-1\%, 2\%, and 5\% thresholds for all six Indian Ocean settings.}
@@ -141,19 +144,19 @@ A clear morphological split separates concentrated volcanic structures from acti
 \subsection{Six-by-Six Cross-Region Transfer Matrix}
 Fig.~\ref{fig:xfer6} presents the complete $6 \times 6$ cross-region transfer matrix, demonstrating that the $\text{ANS} \rightarrow \text{NER}$ transfer failure extends across the wider Indian Ocean basin. Across all 30 off-diagonal source-target pairs, Combined PCA yields a negative mean Spearman correlation of $-0.044$, with severe rank inversions down to $-0.734$ ($\text{NER} \rightarrow \text{CHAG}$) and $-0.716$ ($\text{CHAG} \rightarrow \text{ANS}$). Early concatenation binds local bathymetry-gravity covariance that fails when applied to a tectonic setting with different crustal compensation or sediment cover.
 
-\begin{figure*}[t]
+\begin{strip}
 \centering
 \includegraphics[width=0.92\textwidth]{../../experiments/paper_03_geological/figures/fig_p3_6x6_transfer.pdf}
-\caption{Complete $6 \times 6$ Indian Ocean cross-region transfer matrix (Spearman $\rho$ vs. in-region target ranking) comparing Combined PCA (left) and Late-Fusion PCA (right).}
+\captionof{figure}{Complete $6 \times 6$ Indian Ocean cross-region transfer matrix (Spearman $\rho$ vs. in-region target ranking) comparing Combined PCA (left) and Late-Fusion PCA (right).}
 \label{fig:xfer6}
-\end{figure*}
+\end{strip}
 
 Decoupled Late-Fusion score aggregation raises mean off-diagonal transfer across the 30 pairs from $-0.044$ to $+0.467$ (minimum $-0.022$ for $\text{CARL} \rightarrow \text{RTJ}$), preventing rank inversion across distinct tectonic settings. Transfer is strongest among volcanic edifices, aseismic ridges, and carbonate-capped banks ($\text{ANS} \rightarrow \text{NER}$: $0.936$; $\text{ANS} \rightarrow \text{CHAG}$: $0.926$; $\text{CARL} \rightarrow \text{CHAG}$: $0.973$). Transfer into RTJ ($-0.022$ to $0.169$) and BROK ($0.199$ to $0.532$) remains lower because RTJ's triple-junction geometry and BROK's deep negative gravity trough ($-115.4\text{ mGal}$) differ from single-edifice or linear-ridge feature distributions.
 
 \subsection{Geomorphic Profiles, Modality Support, and Reference Matching}
 Fig.~\ref{fig:geomorph} plots cluster bathymetric relief against mean free-air gravity colored by modality support, and Table~\ref{tab:clusters} lists representative coherent clusters across all six regions.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\columnwidth]{../../experiments/paper_03_geological/figures/fig_p3_geomorphology.pdf}
 \caption{Bathymetric relief versus mean free-air gravity for all 60 top-1\% coherent clusters across six Indian Ocean regions, colored by modality support.}

@@ -7,6 +7,9 @@
 \usepackage{url}
 \usepackage{hyperref}
 \usepackage{placeins}
+\usepackage{float}
+\usepackage{cuted}
+\usepackage{capt-of}
 
 \begin{document}
 
@@ -116,12 +119,12 @@ In TM-5, an attacker without access to the Isolation Forest tree structure compu
 \subsection{Multi-Budget Feature-Space and Transfer Curves}
 Fig.~\ref{fig:p2curves} and Table~\ref{tab:p2sweep} summarize the multi-budget sweep across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ for TM-1, TM-4, TM-5, and matched random controls. Fig.~\ref{fig:p2trade} maps global Spearman rank correlation against top-5\% suppression rate across all 80 evaluated conditions.
 
-\begin{figure*}[t]
+\begin{strip}
 \centering
 \includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_budget_curves.pdf}
-\caption{Multi-budget top-5\% anomaly suppression curves across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ for TM-1, TM-4, TM-5, and matched random controls on ANS and NER.}
+\captionof{figure}{Multi-budget top-5\% anomaly suppression curves across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ for TM-1, TM-4, TM-5, and matched random controls on ANS and NER.}
 \label{fig:p2curves}
-\end{figure*}
+\end{strip}
 
 \begin{table*}[t]
 \centering
@@ -149,7 +152,7 @@ Three distinct mechanisms govern the multi-budget behavior across ANS and NER:
     \item \textbf{Control Dominance on ANS:} At $\varepsilon = 0.10$ on ANS, matched non-targeted Rademacher noise suppresses $58.9\%$ of Late-Fusion top-5\% anomalies, exceeding the $32.5\%$ removed by targeted adaptive residual steps. Indiscriminate orthogonal perturbations inject variance across all coordinates of the 2- and 3-dimensional sub-encoders, whereas residual-directed steps move strictly along the orthogonal complement and alter global ranks less aggressively at moderate budgets.
 \end{enumerate}
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\columnwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_tradeoff.pdf}
 \caption{Global Spearman rank correlation versus top-5\% anomaly suppression rate across all 80 evaluated conditions.}
@@ -182,24 +185,24 @@ NER & Late Fusion & Relief Flatten & 0.999 / 0.1\% & 0.999 / 0.2\% & 0.996 / 0.3
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{strip}
 \centering
 \includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_tm2_curves.png}
-\caption{TM-2 spatially smooth bathymetry perturbation sweep ($\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$, $\sigma = 2.0\text{ px}$) across ANS and NER.}
+\captionof{figure}{TM-2 spatially smooth bathymetry perturbation sweep ($\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$, $\sigma = 2.0\text{ px}$) across ANS and NER.}
 \label{fig:p2tm2}
-\end{figure*}
+\end{strip}
 
 On ANS, smooth relief flattening consistently removes more Late-Fusion top-5\% anomalies ($7.0\%$ at $10\text{ m}$ rising to $15.0\%$ at $100\text{ m}$) than Combined PCA ($1.3\%$ across all budgets). This gap arises because Late Fusion gives equal normalized weight to the bathymetry branch, where smoothing attenuates local slope and $3\times 3$ roughness on flank scarps. In Combined PCA, untouched gravity features anchor the joint 5-dimensional projection and buffer bathymetric smoothing. Smooth random $100\text{ m}$ noise removes $46.8\%$ of Late-Fusion anomalies on ANS while dropping global $\rho$ to $0.704$. On NER, both models remain highly stable ($\le 3.9\%$ suppression) across all smooth bathymetric bounds because large-amplitude ridge relief exceeds $100\text{ m}$ smoothing perturbations.
 
 \subsection{Defense C: Noise-Augmented Autoencoder Evaluation}
 To test whether training-time perturbation augmentation hardens decoupled encoders against feature noise, we trained 3-trial MLP autoencoders with Gaussian noise augmentation ($\sigma_{\text{aug}} = 0.20$). As shown in Fig.~\ref{fig:p2ae} and Table~\ref{tab:p2ae}, noise augmentation reduces 3-trial ensemble standard deviation from $0.352$ to $0.328$ on ANS and from $0.873$ to $0.776$ on NER. However, it does not improve ANS noise rank correlation ($\rho = 0.076$ vs. $0.074$), showing that training-time noise injection stabilizes optimization variance without overcoming the low-dimensional signal-to-noise limit of decoupled 2- and 3-feature branches.
 
-\begin{figure*}[t]
+\begin{strip}
 \centering
 \includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_ae_defense_c.pdf}
-\caption{Comparison of Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C) under $\sigma = 0.20$ noise.}
+\captionof{figure}{Comparison of Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C) under $\sigma = 0.20$ noise.}
 \label{fig:p2ae}
-\end{figure*}
+\end{strip}
 
 \section{Discussion and Limitations}
 Our 80-condition benchmark demonstrates that adversarial vulnerability in marine geophysical anomaly detection cannot be summarized by a single robustness score. Defenses engineered for missing-modality resilience and cross-region transfer (Late Fusion) introduce heightened sensitivity to feature-space and smooth bathymetric perturbations on lower-relief structures such as ANS. Conversely, Combined PCA resists smooth bathymetric flattening ($1.3\%$ suppression at $100\text{ m}$ on ANS) yet suffers global rank inversion on NER at $\varepsilon = 0.20$ ($\rho = -0.005$).

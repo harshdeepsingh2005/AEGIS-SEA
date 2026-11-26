@@ -94,7 +94,9 @@ def main():
     refs = pd.read_csv("data/references/geological_features.csv")
     sens_rows, cluster_rows = [], []
 
-    fig, axes = plt.subplots(2, 3, figsize=(14, 8.5), constrained_layout=True)
+    from .plot_style import PALETTE, apply_pub_style, savefig_pub
+    apply_pub_style()
+    fig, axes = plt.subplots(2, 3, figsize=(11.5, 6.8), constrained_layout=True)
     reg_specs = [
         ("ans", "EPSG:32744", "ANS (UTM 44S)"),
         ("ner", "EPSG:32745", "NER (UTM 45S)"),
@@ -125,18 +127,18 @@ def main():
                 cluster_rows.extend(clusters)
                 x_km = (coords[:, 0] - coords[:, 0].min()) / 1000.0
                 y_km = (coords[:, 1] - coords[:, 1].min()) / 1000.0
-                ax.scatter(x_km[~sel], y_km[~sel], c="#d9d9d9", s=0.6, rasterized=True)
-                ax.scatter(x_km[sel], y_km[sel], c="#b2182b", s=2.2, rasterized=True, label="Top-1% OOF")
-                ax.set_title(f"{title}\n({len(clusters)} clusters ≥10 cells)")
+                ax.grid(False)
+                ax.scatter(x_km[~sel], y_km[~sel], c="#E0E0E0", s=0.6, rasterized=True)
+                ax.scatter(x_km[sel], y_km[sel], c=PALETTE["comb"], s=2.2, rasterized=True, label="Top-1% OOF")
+                ax.set_title(f"{title}\n({len(clusters)} clusters $\\geq 10$ cells)")
                 ax.set_xlabel("Easting (km)")
                 ax.set_ylabel("Northing (km)")
-                ax.legend(frameon=False, loc="upper right", fontsize=8)
+                ax.legend(frameon=False, loc="upper right", fontsize=7.5)
 
     pd.DataFrame(sens_rows).to_csv(out / "results/threshold_sensitivity.csv", index=False)
     df_c = pd.DataFrame(cluster_rows)
     df_c.to_csv(out / "results/anomaly_clusters.csv", index=False)
-    fig.savefig(out / "figures/fig_p3_clusters.png", dpi=220)
-    plt.close(fig)
+    savefig_pub(fig, out / "figures/fig_p3_clusters.png")
 
     print("=== Threshold Sensitivity ===")
     print(pd.DataFrame(sens_rows).to_string(index=False))

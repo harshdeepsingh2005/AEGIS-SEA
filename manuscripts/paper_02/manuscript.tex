@@ -17,7 +17,7 @@
 \maketitle
 
 \begin{abstract}
-We evaluate the adversarial vulnerability of multimodal geophysical anomaly detectors under explicit, physically and instrumentally constrained threat models across two contrasting Indian Ocean structures: Afanasy Nikitin Seamount (ANS, EPSG:32744) and Ninety East Ridge (NER, EPSG:32745). Separating ordinary measurement degradation from model-directed perturbations, we specify and execute four threat models across multi-budget sweeps: white-box feature-space $L_\infty$ perturbations on Combined PCA across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ (TM-1), spatially smooth raster-space bathymetry perturbations across $\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$ with recomputed terrain derivatives (TM-2), white-box adaptive attacks against decoupled Late-Fusion PCA (TM-4), and PCA-to-Isolation-Forest transfer attacks (TM-5), each paired with matched Rademacher or smooth random controls at identical budgets. On ANS at $\varepsilon = 0.10$, adaptive Late-Fusion suppression drops Spearman rank correlation to $0.364$ and removes $32.5\%$ of top-5\% anomalies, while matched random $L_\infty$ perturbations remove $58.9\%$; at $\varepsilon = 0.20$, mean TM-4 suppression reaches $58.3\%$ ($\rho = 0.179$). Under spatially smooth bathymetry flattening ($\Delta B_{\max} \le 100\text{ m}$), Late Fusion loses $15.0\%$ of ANS top-5\% anomalies compared to $1.3\%$ for Combined PCA, and smooth random $100\text{ m}$ noise removes $46.8\%$. On NER, steep ridge scarps keep Late-Fusion top-5\% overlap high ($0.991$ at $\varepsilon = 0.10$), though TM-1 suppression at $\varepsilon = 0.20$ collapses Combined PCA global rank correlation ($\rho = -0.005$, $40.7\%$ mean suppression). Noise-augmented multilayer perceptron (MLP) autoencoder training (Defense C, $\sigma_{\text{aug}} = 0.20$) reduces 3-seed ensemble variance ($0.352$ to $0.328$ on ANS; $0.873$ to $0.776$ on NER) without resolving isotropic noise sensitivity.
+We evaluate the adversarial vulnerability of multimodal geophysical anomaly detectors under physically and instrumentally constrained threat models across two contrasting Indian Ocean structures: Afanasy Nikitin Seamount (ANS, EPSG:32744) and Ninety East Ridge (NER, EPSG:32745). Separating ordinary measurement degradation from model-directed perturbations, we specify and execute four threat models across multi-budget sweeps: white-box feature-space $L_\infty$ perturbations on Combined PCA across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ (TM-1), spatially smooth raster-space bathymetry perturbations across $\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$ with recomputed terrain derivatives (TM-2), white-box adaptive attacks against decoupled Late-Fusion PCA (TM-4), and PCA-to-Isolation-Forest transfer attacks (TM-5). Each targeted attack is paired with a matched Rademacher or smooth random control at identical budget. On ANS at $\varepsilon = 0.10$, adaptive Late-Fusion suppression lowers Spearman rank correlation to $0.364$ and removes $32.5\%$ of top-5\% anomalies, while matched random $L_\infty$ perturbations remove $58.9\%$. At $\varepsilon = 0.20$, mean TM-4 suppression reaches $58.3\%$ ($\rho = 0.179$). Under spatially smooth bathymetry flattening ($\Delta B_{\max} \le 100\text{ m}$), Late Fusion loses $15.0\%$ of ANS top-5\% anomalies compared to $1.3\%$ for Combined PCA, and smooth random $100\text{ m}$ noise removes $46.8\%$. On NER, steep ridge scarps keep Late-Fusion top-5\% overlap high ($0.991$ at $\varepsilon = 0.10$), though TM-1 suppression at $\varepsilon = 0.20$ collapses Combined PCA global rank correlation ($\rho = -0.005$, $40.7\%$ mean suppression). Noise-augmented multilayer perceptron (MLP) autoencoder training ($\sigma_{\text{aug}} = 0.20$) reduces 3-trial ensemble standard deviation ($0.352$ to $0.328$ on ANS; $0.873$ to $0.776$ on NER) without resolving isotropic noise sensitivity.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -25,24 +25,30 @@ Adversarial robustness, threat model, adaptive attack, multimodal anomaly detect
 \end{IEEEkeywords}
 
 \section{Introduction}
-Multimodal machine-learning detectors applied to marine geophysical grids combine heterogeneous observations such as high-resolution bathymetry and coarser satellite-derived free-air gravity. In our companion reliability study (Paper 1), late-fusion per-modality score aggregation eliminated cross-region transfer collapse ($\text{ANS} \rightarrow \text{NER}$: $\rho = -0.134$ to $0.936$) and stabilized rankings under whole-modality dropout. However, Late Fusion simultaneously exhibited higher sensitivity to isotropic feature noise than early feature concatenation.
+Multimodal machine-learning detectors applied to marine geophysical grids combine heterogeneous observations such as high-resolution bathymetry and coarser satellite-derived free-air gravity. In our companion reliability study, late-fusion per-modality score aggregation eliminated cross-region transfer collapse ($\text{ANS} \rightarrow \text{NER}$: $\rho = -0.134$ to $0.936$) and stabilized rankings under whole-modality dropout. However, Late Fusion simultaneously showed higher sensitivity to isotropic feature noise than early feature concatenation.
 
-A central question for scientific deployment is whether decoupled multimodal detectors remain vulnerable to targeted, model-directed perturbations constrained by plausible geophysical or instrumental bounds. In geoscience applications, arbitrary Gaussian noise is frequently conflated with adversarial attacks. A rigorous evaluation must separate ordinary measurement degradation from model-directed perturbations selected to manipulate anomaly rankings under an explicit threat model.
+A central question for scientific deployment is whether decoupled multimodal detectors remain vulnerable to targeted, model-directed perturbations bounded by plausible geophysical or instrumental limits. In geoscience applications, arbitrary Gaussian noise is frequently conflated with adversarial manipulation. Separating ordinary measurement degradation from model-directed perturbations requires explicit threat models that specify attacker knowledge, accessible modalities, smoothness constraints, and matched non-targeted controls.
 
-This paper develops and executes an 80-condition multi-budget adversarial benchmark across ANS and NER. We specify attacker knowledge, accessible modalities, spatial support, smoothness constraints, perturbation budgets, and matched non-targeted controls. We evaluate white-box feature-space attacks across four budgets ($\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$), physically smooth bathymetric relief-flattening attacks across four sounding-error bounds ($\{10, 25, 50, 100\}\text{ m}$), adaptive attacks designed with full knowledge of Late-Fusion normalization, transfer attacks across linear and tree-based detectors, and noise-augmented autoencoder defenses.
+This paper develops and executes an 80-condition multi-budget adversarial benchmark across ANS and NER. We specify attacker knowledge, accessible modalities, spatial support, smoothness constraints, perturbation budgets, and matched random controls. Specifically, we evaluate:
+\begin{enumerate}
+    \item White-box feature-space attacks across four budgets ($\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$) on Combined PCA (TM-1).
+    \item Physically smooth bathymetric relief-flattening attacks across four sounding-error bounds ($\{10, 25, 50, 100\}\text{ m}$) with recomputed terrain derivatives (TM-2).
+    \item White-box adaptive attacks targeting both branches of Late-Fusion PCA simultaneously (TM-4).
+    \item Cross-model transfer attacks from surrogate PCA residuals to Isolation Forest (TM-5), alongside noise-augmented MLP autoencoder defenses (Defense C).
+\end{enumerate}
 
 \section{Related Work and Threat-Model Principles}
-Adversarial machine learning in remote sensing and geoscience differs from natural-image benchmarks because perturbations must respect physical units, spatial smoothness, and validity masks. Unconstrained pixel perturbations can produce unphysical seafloor cliffs or impossible gravity gradients that would be flagged immediately by basic geophysical quality control. Similarly, global seamount censuses \cite{kim2011seamounts,yesson2011seamounts} and regional geophysical interpretations \cite{krishna2014ans,paul1990ans,sreejith2013ner} rely on bathymetric and gravity derivatives whose stability under bounded perturbations has not been systematically tested.
+Adversarial machine learning in remote sensing and geoscience differs from natural-image benchmarks because perturbations must respect physical units, spatial smoothness, and validity masks. Unconstrained pixel perturbations can create unphysical seafloor cliffs or impossible gravity gradients that would be flagged immediately by basic geophysical quality control. Similarly, global seamount censuses \cite{kim2011seamounts,yesson2011seamounts} and regional geophysical interpretations \cite{krishna2014ans,paul1990ans,sreejith2013ner} rely on bathymetric and gravity derivatives whose stability under bounded perturbations has not been systematically tested.
 
 We adopt three principles for geophysical adversarial evaluation:
 \begin{enumerate}
-    \item \textbf{Explicit Threat-Model Specification:} Every attack defines knowledge (white-box vs. transfer), accessible inputs (bathymetry, gravity, or both), spatial support (cell-level vs. raster-wide smooth field), and numerical budget ($\varepsilon$ in standardized units or meters of depth).
-    \item \textbf{Matched Non-Targeted Controls:} Every model-directed attack is compared against a non-targeted random perturbation of identical $L_\infty$ or RMS magnitude to separate targeted exploitation from generic noise sensitivity.
-    \item \textbf{Adaptive Defense Evaluation:} Defenses such as Late-Fusion score aggregation must be tested against adaptive attackers that know the defense architecture and target both modality branches simultaneously.
+    \item \textbf{Explicit Threat-Model Specification:} Each attack defines knowledge (white-box vs. surrogate transfer), accessible inputs (bathymetry, gravity, or both), spatial support (cell-level vs. raster-wide smooth field), and numerical budget ($\varepsilon$ in standardized units or meters of depth).
+    \item \textbf{Matched Non-Targeted Controls:} Every model-directed attack is compared against a non-targeted random perturbation of identical $L_\infty$ or smooth RMS magnitude to separate targeted exploitation from generic noise sensitivity.
+    \item \textbf{Adaptive Defense Evaluation:} Defenses such as Late-Fusion score aggregation are tested against adaptive attackers that know the defense architecture and target both modality branches simultaneously.
 \end{enumerate}
 
 \section{Study Areas and Baseline Detectors}
-We evaluate all attacks on held-out easternmost 20\% spatial blocks ($30{,}190$ cells on ANS; $30{,}046$ cells on NER) from projected UTM grids (`EPSG:32744` for ANS; `EPSG:32745` for NER), using SRTM15+ bathymetry \cite{tozer2019srtm15plus} and Scripps 1-arc-minute gravity \cite{sandwell2014gravity}. Five geophysical features are extracted: bathymetry $z$ (m), bathymetric slope $\|\nabla z\|_2$, $3\times 3$ bathymetric roughness (m), free-air gravity $g$ (mGal), and gravity-gradient magnitude $\|\nabla g\|_2$ (mGal/m). All scalers and detectors are fitted strictly on the 80\% training block.
+We evaluate all attacks on held-out easternmost 20\% spatial blocks ($30{,}190$ cells on ANS; $30{,}046$ cells on NER) from projected UTM grids (\texttt{EPSG:32744} for ANS; \texttt{EPSG:32745} for NER). Input grids come from SRTM15+ bathymetry \cite{tozer2019srtm15plus} and Scripps 1-arc-minute free-air gravity \cite{sandwell2014gravity}. Five geophysical features are extracted: bathymetry $z$ (m), bathymetric slope $\|\nabla z\|_2$, $3\times 3$ bathymetric roughness (m), free-air gravity $g$ (mGal), and gravity-gradient magnitude $\|\nabla g\|_2$ (mGal/m). All scalers and detectors are fitted strictly on the 80\% training block.
 
 We evaluate three detector architectures:
 \begin{enumerate}
@@ -59,7 +65,7 @@ Table~\ref{tab:tm} summarizes the nine-field specification for each threat model
 
 \begin{table*}[t]
 \centering
-\caption{Formal Nine-Field Threat-Model Specification for Paper 2}
+\caption{Formal Nine-Field Threat-Model Specification}
 \label{tab:tm}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lllll@{}}
@@ -95,11 +101,11 @@ Bathymetric slope and $3\times 3$ roughness are then recomputed from $B_{\text{p
 
 \section{Experimental Results}
 \subsection{Multi-Budget Feature-Space and Transfer Curves}
-Fig.~\ref{fig:p2curves} and Table~\ref{tab:p2sweep} summarize the multi-budget sweep across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$, while Fig.~\ref{fig:p2} and Fig.~\ref{fig:p2trade} show the $\varepsilon = 0.10$ / $50\text{ m}$ suppression comparisons and global rank-stability trade-offs.
+Fig.~\ref{fig:p2curves} and Table~\ref{tab:p2sweep} summarize the multi-budget sweep across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$. Fig.~\ref{fig:p2} and Fig.~\ref{fig:p2trade} present the $\varepsilon = 0.10$ and $50\text{ m}$ suppression comparisons alongside global rank-stability trade-offs across all 80 conditions.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_budget_curves.png}
+\includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_budget_curves.pdf}
 \caption{Multi-budget top-5\% anomaly suppression curves across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ for TM-1, TM-4, TM-5, and matched random controls on ANS and NER.}
 \label{fig:p2curves}
 \end{figure*}
@@ -132,20 +138,20 @@ NER & TM-5 IsoForest Transfer & Spearman $\rho$ / Supp. & 0.999 / 0.4\% & 0.998 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.82\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_tradeoff.png}
+\includegraphics[width=0.82\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_tradeoff.pdf}
 \caption{Global Spearman rank correlation versus top-5\% anomaly suppression rate across all 80 evaluated conditions.}
 \label{fig:p2trade}
 \end{figure*}
 
-Three clear patterns emerge from the multi-budget sweep:
+Three patterns emerge from the multi-budget sweep:
 \begin{enumerate}
-    \item \textbf{Regime-Dependent Vulnerability:} On ANS, Late Fusion exhibits rapid degradation as $\varepsilon$ grows, reaching $58.3\%$ mean top-5\% suppression ($\rho = 0.179$) at $\varepsilon = 0.20$. On NER, steep ridge scarps keep Late-Fusion suppression below $8.8\%$ even at $\varepsilon = 0.20$, whereas Combined PCA suffers global rank inversion ($\rho = -0.005$, $40.7\%$ suppression).
-    \item \textbf{Cross-Model Transfer (TM-5):} PCA-derived perturbations transfer weakly to Isolation Forest ($6.6\%$ suppression at $\varepsilon = 0.10$ and $12.6\%$ at $\varepsilon = 0.20$ on ANS; $1.7\%$ and $3.1\%$ on NER), showing that tree-based partitioning is less aligned with linear reconstruction residuals.
+    \item \textbf{Regime-Dependent Vulnerability:} On ANS, Late Fusion degrades rapidly as $\varepsilon$ increases, reaching $58.3\%$ mean top-5\% suppression ($\rho = 0.179$) at $\varepsilon = 0.20$. On NER, steep ridge scarps keep Late-Fusion suppression below $8.8\%$ even at $\varepsilon = 0.20$, whereas Combined PCA undergoes global rank inversion ($\rho = -0.005$, $40.7\%$ suppression).
+    \item \textbf{Cross-Model Transfer (TM-5):} PCA-derived perturbations transfer weakly to Isolation Forest ($6.6\%$ suppression at $\varepsilon = 0.10$ and $12.6\%$ at $\varepsilon = 0.20$ on ANS; $1.7\%$ and $3.1\%$ on NER). Tree-based partitioning is thus less aligned with linear reconstruction residuals.
     \item \textbf{Control Dominance on ANS:} Matched non-targeted Rademacher noise suppresses more ANS Late-Fusion anomalies ($58.9\%$ at $\varepsilon = 0.10$) than targeted adaptive residual steps ($32.5\%$), confirming that indiscriminate orthogonal perturbations destabilize low-dimensional sub-encoders.
 \end{enumerate}
 
 \subsection{TM-2: Spatially Smooth Bathymetry Sweep}
-Table~\ref{tab:tm2} details the spatially smooth raster-space bathymetry sweep across $\{10, 25, 50, 100\}\text{ m}$. On ANS, smooth relief flattening consistently removes more Late-Fusion top-5\% anomalies ($7.0\%$ at $10\text{ m}$ rising to $15.0\%$ at $100\text{ m}$) than Combined PCA ($1.3\%$ across all budgets), while smooth random $100\text{ m}$ perturbations remove $46.8\%$ of Late-Fusion anomalies. On NER, both models remain highly stable ($\le 3.9\%$ suppression) across all smooth bathymetric bounds.
+Table~\ref{tab:tm2} reports the spatially smooth raster-space bathymetry sweep across $\{10, 25, 50, 100\}\text{ m}$. On ANS, smooth relief flattening removes more Late-Fusion top-5\% anomalies ($7.0\%$ at $10\text{ m}$ rising to $15.0\%$ at $100\text{ m}$) than Combined PCA ($1.3\%$ across all budgets). Smooth random $100\text{ m}$ perturbations remove $46.8\%$ of Late-Fusion anomalies. On NER, both models remain stable ($\le 3.9\%$ suppression) across all smooth bathymetric bounds.
 
 \begin{table*}[t]
 \centering
@@ -168,7 +174,6 @@ NER & Late Fusion & Relief Flatten & 0.999 / 0.1\% & 0.999 / 0.2\% & 0.996 / 0.3
 \end{tabular}
 \end{table*}
 
-
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_tm2_curves.png}
@@ -177,33 +182,33 @@ NER & Late Fusion & Relief Flatten & 0.999 / 0.1\% & 0.999 / 0.2\% & 0.996 / 0.3
 \end{figure*}
 
 \subsection{Defense C: Noise-Augmented Autoencoder Evaluation}
-To test whether training-time perturbation augmentation hardens decoupled encoders, we trained 3-seed MLP autoencoders with Gaussian noise augmentation ($\sigma_{\text{aug}} = 0.20$). As shown in Fig.~\ref{fig:p2ae} and Table~\ref{tab:p2ae}, noise augmentation reduces 3-seed ensemble standard deviation from $0.352$ to $0.328$ on ANS and from $0.873$ to $0.776$ on NER, but it does not improve ANS noise rank correlation ($\rho = 0.076$ vs. $0.074$).
+To test whether training-time perturbation augmentation hardens decoupled encoders, we trained 3-trial MLP autoencoders with Gaussian noise augmentation ($\sigma_{\text{aug}} = 0.20$). As shown in Fig.~\ref{fig:p2ae} and Table~\ref{tab:p2ae}, noise augmentation reduces 3-trial ensemble standard deviation from $0.352$ to $0.328$ on ANS and from $0.873$ to $0.776$ on NER. It does not, however, improve ANS noise rank correlation ($\rho = 0.076$ vs. $0.074$).
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_ae_defense_c.png}
+\includegraphics[width=0.92\textwidth]{../../experiments/paper_02_adversarial/figures/fig_p2_ae_defense_c.pdf}
 \caption{Comparison of Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C) under $\sigma = 0.20$ noise.}
 \label{fig:p2ae}
 \end{figure*}
 
 \section{Discussion and Limitations}
-Our multi-budget results establish that defenses engineered for missing-modality resilience (Late Fusion) can introduce heightened vulnerability under feature-space and smooth bathymetric perturbations on lower-relief seafloor structures such as ANS. Conversely, Combined PCA resists smooth bathymetric flattening ($1.3\%$ suppression at $100\text{ m}$ on ANS) but suffers global rank inversion on NER at $\varepsilon = 0.20$ ($\rho = -0.005$).
+Our multi-budget results indicate that defenses engineered for missing-modality resilience (Late Fusion) introduce higher sensitivity under feature-space and smooth bathymetric perturbations on lower-relief seafloor structures such as ANS. Conversely, Combined PCA resists smooth bathymetric flattening ($1.3\%$ suppression at $100\text{ m}$ on ANS) but undergoes global rank inversion on NER at $\varepsilon = 0.20$ ($\rho = -0.005$).
 
-Two limitations bound this study: (1) TM-1 and TM-4 operate in standardized feature space rather than enforcing exact physical coupling between bathymetry and gravity anomalies, and (2) evaluated budgets ($\varepsilon \le 0.20$, $\Delta B_{\max} \le 100\text{ m}$) represent controlled stress bounds rather than calibrated instrument failure modes.
+Two limitations bound this study. First, TM-1 and TM-4 operate in standardized feature space rather than enforcing physical coupling between bathymetry and gravity anomalies. Second, evaluated budgets ($\varepsilon \le 0.20$, $\Delta B_{\max} \le 100\text{ m}$) represent controlled stress bounds rather than calibrated instrument failure modes.
 
 \section{Conclusion}
-Adversarial vulnerability in multimodal geophysical anomaly detection depends strongly on seafloor morphology, perturbation smoothness, and fusion architecture. Decoupled Late Fusion resists cross-region shift and modality dropout but exhibits higher susceptibility to adaptive and smooth bathymetric perturbations on ANS, while noise-augmented training alone reduces ensemble variance without resolving rank instability.
+Adversarial vulnerability in multimodal geophysical anomaly detection depends on seafloor morphology, perturbation smoothness, and fusion architecture. Across 80 evaluated conditions on ANS and NER, decoupled Late Fusion resists cross-region shift and modality dropout but exhibits higher susceptibility to adaptive and smooth bathymetric perturbations on ANS ($58.3\%$ suppression at $\varepsilon = 0.20$; $15.0\%$ at $\Delta B_{\max} = 100\text{ m}$). Noise-augmented training reduces autoencoder ensemble variance without resolving rank instability under isotropic noise.
 
 \section*{Data and Code Availability}
-Adversarial benchmark scripts (\texttt{src/adversarial.py}), autoencoder and Defense C evaluation (\texttt{src/extended\_eval.py}), formal threat-model specifications (\texttt{experiments/paper\_02\_adversarial/threat\_models/threat\_models.md}), and the 80-row benchmark table (\texttt{adversarial\_benchmark.csv}) are available in the repository.
+Adversarial benchmark pipelines, autoencoder Defense C evaluations, formal threat-model specifications, and the 80-row benchmark summary table are available in the project repository. Exact source URLs, checksums, and pinned package versions are documented in \texttt{DATA.md} and \texttt{requirements-lock.txt}.
 
 \appendices
 \section{Complete Autoencoder and Noise-Augmentation Results}
-Table~\ref{tab:p2ae} reports the full 3-seed MLP autoencoder stability and ensemble uncertainty metrics across ANS and NER for Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C).
+Table~\ref{tab:p2ae} reports the full 3-trial MLP autoencoder stability and ensemble uncertainty metrics across ANS and NER for Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C).
 
 \begin{table}[h]
 \centering
-\caption{Three-Seed MLP Autoencoder Stability and Ensemble Uncertainty}
+\caption{Three-Trial MLP Autoencoder Stability and Ensemble Uncertainty}
 \label{tab:p2ae}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lllrrr@{}}
@@ -226,13 +231,12 @@ NER & Late-Fusion AE (NoiseAug) & \texttt{noise\_0.20} & 0.482 & 0.392 & 0.776 \
 }
 \end{table}
 
-
 \clearpage
 \section{Complete Multi-Budget Benchmark Tables}
 Tables~\ref{tab:p2ans} and~\ref{tab:p2ner} report all 80 evaluated adversarial and matched-control conditions across ANS and NER.
 
 \section{Regime-Specific Vulnerability and Deployment Guidance}
-Comparing ANS and NER across all four threat models highlights why seafloor morphology governs adversarial sensitivity. On NER, steep linear ridge scarps produce large clean-data separation between top-5\% anomalies and background abyssal cells, so bounded perturbations ($\varepsilon \le 0.20$ or $\Delta B_{\max} \le 100\text{ m}$) rarely displace top-5\% Late-Fusion rankings ($\le 8.8\%$ suppression). On ANS, gentler flanking gradients place many mid-to-high-ranking cells near the top-5\% decision boundary, allowing both adaptive $L_\infty$ steps ($58.3\%$ suppression at $\varepsilon = 0.20$) and smooth $100\text{ m}$ relief flattening ($15.0\%$ suppression) to reorder rankings. For operational marine geophysical screening, practitioners should therefore pair decoupled Late-Fusion encoders with uncertainty-weighted score aggregation and report matched non-targeted random controls alongside every targeted attack.
+Comparing ANS and NER across all four threat models shows how seafloor morphology governs adversarial sensitivity. On NER, steep linear ridge scarps produce large clean-data separation between top-5\% anomalies and background abyssal cells, so bounded perturbations ($\varepsilon \le 0.20$ or $\Delta B_{\max} \le 100\text{ m}$) rarely displace top-5\% Late-Fusion rankings ($\le 8.8\%$ suppression). On ANS, gentler flanking gradients place many mid-to-high-ranking cells near the top-5\% decision boundary. Consequently, both adaptive $L_\infty$ steps ($58.3\%$ suppression at $\varepsilon = 0.20$) and smooth $100\text{ m}$ relief flattening ($15.0\%$ suppression) reorder ANS rankings. Operational marine geophysical screening should therefore pair decoupled Late-Fusion encoders with uncertainty-weighted score aggregation and report matched non-targeted random controls alongside every targeted attack.
 
 \begin{table*}[t]
 \centering

@@ -51,8 +51,11 @@ def main():
 
     pd.DataFrame(rows).to_csv(out / "results/transfer_6x6.csv", index=False)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.8), constrained_layout=True)
+    from .plot_style import apply_pub_style, savefig_pub
+    apply_pub_style()
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.3), constrained_layout=True)
     for ax, mat, title in zip(axes, [comb_mat, late_mat], ["Combined PCA (Early Fusion)", "Late-Fusion PCA (Defense D)"]):
+        ax.grid(False)
         im = ax.imshow(mat, vmin=-0.5, vmax=1.0, cmap="RdYlGn")
         ax.set_xticks(range(6)); ax.set_xticklabels(REGIONS)
         ax.set_yticks(range(6)); ax.set_yticklabels(REGIONS)
@@ -60,10 +63,9 @@ def main():
         ax.set_title(title)
         for i in range(6):
             for j in range(6):
-                ax.text(j, i, f"{mat[i, j]:.2f}", ha="center", va="center", fontsize=8, color="black")
-    fig.colorbar(im, ax=axes, label="Spearman Rank Correlation vs. In-Region Target", fraction=0.025, pad=0.02)
-    fig.savefig(out / "figures/fig_p3_6x6_transfer.png", dpi=220)
-    plt.close(fig)
+                ax.text(j, i, f"{mat[i, j]:.2f}", ha="center", va="center", fontsize=7.5, color="black")
+    fig.colorbar(im, ax=axes, label="Spearman $\\rho$ vs. In-Region Target", fraction=0.025, pad=0.02)
+    savefig_pub(fig, out / "figures/fig_p3_6x6_transfer.png")
     print("Saved 6x6 transfer matrix and fig_p3_6x6_transfer.png.")
 
 

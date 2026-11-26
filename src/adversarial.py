@@ -118,26 +118,28 @@ def main():
     df = pd.DataFrame(rows)
     df.to_csv(out / "results/adversarial_benchmark.csv", index=False)
 
+    from .plot_style import PALETTE, apply_pub_style, savefig_pub
+    apply_pub_style()
+
     # Budget-curve figure
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True, constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.8), sharey=True, constrained_layout=True)
     for ax, reg in zip(axes, ["ANS", "NER"]):
         sub = df[(df["region"] == reg) & (df["threat_model"].isin(["TM-1", "TM-4", "TM-5"]))]
-        for cond, lbl, m in [
-            ("suppress_linf_", "TM-1 Combined PCA Suppress", "o"),
-            ("adaptive_suppress_linf_", "TM-4 Late Fusion Adaptive", "s"),
-            ("random_linf_", "TM-4 Late Fusion Random", "^"),
-            ("pca_transfer_suppress_", "TM-5 IsoForest Transfer", "D"),
+        for cond, lbl, m, col in [
+            ("suppress_linf_", "TM-1 Combined PCA Suppress", "o", PALETTE["comb"]),
+            ("adaptive_suppress_linf_", "TM-4 Late Fusion Adaptive", "s", PALETTE["late"]),
+            ("random_linf_", "TM-4 Late Fusion Random", "^", PALETTE["neutral"]),
+            ("pca_transfer_suppress_", "TM-5 IsoForest Transfer", "D", PALETTE["iso"]),
         ]:
             s2 = sub[sub["condition"].str.startswith(cond)]
             if cond == "random_linf_":
                 s2 = s2[s2["model"] == "Late_Fusion"]
-            ax.plot(s2["budget"], s2["top_5pct_suppression_rate"], marker=m, label=lbl)
-        ax.set_xlabel("Perturbation Budget (L-inf std. units)")
+            ax.plot(s2["budget"], s2["top_5pct_suppression_rate"], marker=m, color=col, linewidth=1.6, label=lbl)
+        ax.set_xlabel("Perturbation Budget ($L_\\infty$ std. units)")
         ax.set_ylabel("Top-5% Anomaly Suppression Rate")
-        ax.set_title(f"{reg} — Multi-Budget Attack Curves")
-        ax.legend(frameon=False, fontsize=8)
-    fig.savefig(out / "figures/fig_p2_budget_curves.png", dpi=220)
-    plt.close(fig)
+        ax.set_title(f"{reg}: Multi-Budget Attack Curves")
+        ax.legend(frameon=False, fontsize=7.5)
+    savefig_pub(fig, out / "figures/fig_p2_budget_curves.png")
     print(f"Saved {len(df)} Paper 2 benchmark rows and budget curves.")
 
 

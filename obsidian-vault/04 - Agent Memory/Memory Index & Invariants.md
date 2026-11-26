@@ -38,6 +38,11 @@ created: 2026-11-26
 - **Paper 3 Geological Characterisation Foundation Executed (`src/geological_clusters.py`, 2026-11-26):**
   - Created `data/metadata/indian_ocean_candidate_regions.csv` (ANS, NER implemented; CARL, CHAG, BROK, RTJ `candidate-pending-gate-1`).
   - Extracted top-1% coherent clusters (`>=10` cells): ANS `18` clusters (`17` matched to `GEO-ANS-01/02`, `1` unmatched); NER `16` clusters (`NER-C13` matched to `GEO-NER-01`, `15` western-scarp/eastern-trough clusters flagged unmatched for Paper 3 reference expansion).
+- **Extended Set 1–3 Completion (`src/extended_eval.py`, 2026-11-26):**
+  - Built `docs/literature_matrix.csv` (7 verified papers).
+  - USGS FDSN Gate 1 seismicity check: ANS (`7` events) & NER (`4` events) → NO-GO; Carlsberg Ridge `CARL` (`201` events) → viable for Paper 3.
+  - E6 MLP Autoencoder & Defense C (`ae_and_uncertainty.csv`): Late-Fusion AE fixes `bathy_missing` (`0.959` ANS, `0.995` NER); noise augmentation lowers ensemble std (`0.352->0.328` ANS, `0.873->0.776` NER) without fixing ANS `noise_0.20`.
+  - E14 Environmental Strata (`environmental_strata.csv`): Steep scarps (`top15%` slope) are more noise-resilient (`NER 0.835 vs 0.338`) but worst-stratum under `bathy_missing` on ANS (`0.648` top-5%).
 
 ## 2. Hard Scientific & Engineering Invariants
 1. **No fabricated results:** Never invent metrics, geological labels, maps, or conclusions.

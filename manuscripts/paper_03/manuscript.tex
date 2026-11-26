@@ -231,9 +231,9 @@ Tables~\ref{tab:p3g1} and~\ref{tab:p3g2} list all 60 coherent clusters ($\ge 10$
 
 \begin{table*}[t]
 \centering
+\scriptsize
 \caption{Complete Top-1\% Coherent Clusters for ANS and NER (34 Clusters)}
 \label{tab:p3g1}
-\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrll@{}}
 \toprule
 Cluster & Region & Cells & Centroid (Lon, Lat) & Relief (m) & Mean Grav (mGal) & Support & Ref. Match \\
@@ -273,15 +273,14 @@ Cluster & Region & Cells & Centroid (Lon, Lat) & Relief (m) & Mean Grav (mGal) &
 \texttt{NER-C15} & NER & 10 & 90.31, -11.26 & 196 & -74.4 & \texttt{derivative\_driven} & \texttt{UNMATCHED} \\
 \texttt{NER-C16} & NER & 15 & 90.31, -11.31 & 234 & -67.2 & \texttt{derivative\_driven} & \texttt{UNMATCHED} \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table*}
 
 \begin{table*}[t]
 \centering
+\scriptsize
 \caption{Complete Top-1\% Coherent Clusters for CARL, CHAG, BROK, and RTJ (26 Clusters)}
 \label{tab:p3g2}
-\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrll@{}}
 \toprule
 Cluster & Region & Cells & Centroid (Lon, Lat) & Relief (m) & Mean Grav (mGal) & Support & Ref. Match \\
@@ -313,8 +312,7 @@ Cluster & Region & Cells & Centroid (Lon, Lat) & Relief (m) & Mean Grav (mGal) &
 \texttt{RTJ-C01} & RTJ & 24 & 69.72, -25.62 & 1447 & 27.7 & \texttt{bathymetry\_only} & \texttt{UNMATCHED} \\
 \texttt{RTJ-C02} & RTJ & 14 & 69.83, -25.72 & 1169 & 42.8 & \texttt{bathymetry\_only} & \texttt{UNMATCHED} \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table*}
 
 \section{Complete Six-by-Six Cross-Region Transfer Table}
@@ -370,6 +368,7 @@ RTJ & RTJ & 0.990 & 0.995 \\
 }
 \end{table}
 
+\FloatBarrier
 \bibliographystyle{IEEEtran}
 \bibliography{../../paper/references}
 

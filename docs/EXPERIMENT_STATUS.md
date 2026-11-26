@@ -15,4 +15,5 @@ Status vocabulary: `proposed` | `implemented` | `synthetic-tested` | `real-data-
 | **E13** | Cross-region transfer (`ANS <-> NER`) | Paper 1 | ANS, NER | 42 | `manuscript-reported` | `data/processed/cross_region_transfer.csv` | Measures agreement with target in-region reference, not ground truth |
 | **G2** | Geological reference peak cross-check | Paper 1 / 3 | ANS, NER | 42 | `manuscript-reported` | `data/references/geological_features.csv`, `data/processed/reference_matches.csv` | Bounding-box spatial matching against published studies |
 | **E3** | Magnetic modality integration | Backlog | TBD | — | `proposed` | — | Excluded until Gate 1 coverage/quality passes |
+| **P2-ADV** | Paper 2 formal threat models (`TM-1`, `TM-2`, `TM-4`) & adaptive eval | Paper 2 | ANS, NER | 7 | `real-data-run` | `experiments/paper_02_adversarial/results/adversarial_benchmark.csv` | ANS Late Fusion shows 32.5% adaptive suppression & 58.9% random $L_\infty$ suppression at $\varepsilon=0.10$ |
 

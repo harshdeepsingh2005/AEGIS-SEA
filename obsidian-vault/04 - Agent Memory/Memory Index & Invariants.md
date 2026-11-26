@@ -33,6 +33,8 @@ created: 2026-11-26
   - Verified 7 DOIs in `paper/references.bib`; created reproducible geological reference catalogue (`data/references/geological_features.csv`) and spatial matching (`src/geo_validate.py` -> `data/processed/reference_matches.csv`).
   - Ran 5-block spatial CV (`src/spatial_cv.py` -> `spatial_cv_summary.csv`, including both `res_deg_2x` and `res_deg_4x`), generated 3 publication figures (`reports/figures/fig1..fig3.png`), and compiled IEEEtran PDF (`paper/manuscript.pdf`).
   - Established governance docs (`docs/RESEARCH_DECISIONS.md`, `docs/MASTER_RESEARCH_STRATEGY.md`, `docs/EXPERIMENT_STATUS.md`) for the 3-paper Indian Ocean programme.
+- **Paper 2 Adversarial Benchmark Executed (`src/adversarial.py`, 2026-11-26):**
+  - Evaluated `TM-1` (feature $L_\infty$), `TM-2` (smooth bathymetry $\le 50\text{ m}$), and `TM-4` (adaptive Late Fusion) with matched random controls (`experiments/paper_02_adversarial/`). On ANS, Late Fusion shows `32.5%` adaptive top-5% suppression (`Spearman 0.364`) and `14.0%` smooth relief-flatten suppression vs. `1.3%` for Combined PCA.
 
 ## 2. Hard Scientific & Engineering Invariants
 1. **No fabricated results:** Never invent metrics, geological labels, maps, or conclusions.

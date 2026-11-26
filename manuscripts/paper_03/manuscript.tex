@@ -1,4 +1,4 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[11pt,draftcls,onecolumn]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
@@ -11,14 +11,13 @@
 
 \title{Geological Characterisation of Multimodal Seafloor Anomaly Clusters Across Six Contrasting Indian Ocean Regimes}
 
-\author{\IEEEauthorblockN{Harshdeep Singh, Aditya Vardhan Singh, Vaibhav Mohanty, Shubhaayu Madaan, Poorv Patidar}
-\IEEEauthorblockA{\textit{Lovely Professional University}\\
-Phagwara, Punjab, India}}
+\author{Harshdeep Singh, Aditya Vardhan Singh, Vaibhav Mohanty, Shubhaayu Madaan, and Poorv Patidar%
+\thanks{All authors are with Lovely Professional University, Phagwara, Punjab, India.}}
 
 \maketitle
 
 \begin{abstract}
-We extend multimodal bathymetry-gravity anomaly detection across six contrasting Indian Ocean geomorphic settings: Afanasy Nikitin Seamount (ANS), Ninety East Ridge (NER), Carlsberg Ridge (CARL), Chagos Bank (CHAG), Broken Ridge (BROK), and Rodriguez Triple Junction (RTJ). Using 5-block out-of-fold Late-Fusion PCA scores on SRTM15+ bathymetry and Scripps 1-arc-minute gravity ($N = 150{,}000$ cells per region), we apply 8-connected component labeling across top-1\%, 2\%, and 5\% thresholds to separate coherent geological structures ($\ge 10$ cells, $\ge 2.1\text{ km}^2$) from isolated spikes. At top-1\%, coherent clusters span 18 structures on ANS (17 matched to documented summit/guyot and northern flank features), 16 on NER, 11 on CHAG, 11 on BROK, 2 on CARL, and 2 on RTJ. A Gate 1 USGS seismicity check (1990--2026) confirms sparse seismicity on ANS (7 events) and NER (4 events) versus dense spreading-ridge seismicity on CARL (201 events), establishing clear boundaries for future multimodal expansion.
+Statistical anomaly scores on marine geophysical grids do not directly distinguish isolated single-pixel artifacts from spatially coherent seafloor structures. Building on our reliability and adversarial benchmarks (Papers 1 and 2), we extend multimodal bathymetry-gravity anomaly detection across six contrasting Indian Ocean geomorphic settings: Afanasy Nikitin Seamount (ANS), Ninety East Ridge (NER), Carlsberg Ridge (CARL), Chagos Bank (CHAG), Broken Ridge (BROK), and Rodriguez Triple Junction (RTJ). Using 5-block out-of-fold Late-Fusion PCA scores on SRTM15+ bathymetry and Scripps 1-arc-minute free-air gravity ($N = 150{,}000$ interior cells per region), we apply 8-connected component labeling across top-1\%, 2\%, and 5\% thresholds to separate coherent anomaly clusters ($\ge 10$ cells, $\ge 2.1\text{ km}^2$) from isolated spikes. At the top-1\% threshold, coherent extraction identifies 18 structures on ANS (17 matching documented summit/guyot and northern flank features), 16 on NER, 11 on CHAG, 11 on BROK, 2 on CARL, and 2 on RTJ. Modality-support classification separates structures driven jointly by bathymetry and gravity from derivative-driven scarps and troughs. A Gate 1 USGS seismicity check (1990--2026) confirms sparse seismicity on ANS (7 events) and NER (4 events) versus dense spreading-ridge seismicity on CARL (201 events), establishing clear boundaries for future multimodal expansion.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -26,33 +25,90 @@ Indian Ocean, seamounts, mid-ocean ridges, connected components, geological vali
 \end{IEEEkeywords}
 
 \section{Introduction}
-Statistical anomaly scores on marine geophysical grids do not directly distinguish isolated single-pixel noise from coherent seafloor structures. Building on our reliability and adversarial benchmarks (Papers 1 and 2), this study extracts spatially coherent anomaly clusters across six distinct Indian Ocean tectonic regimes and cross-references them against documented geological features while keeping statistical unusualness strictly separate from confirmed geological discovery.
+Unsupervised anomaly detectors assign a scalar unusualness score to each spatial grid cell, but individual high-scoring pixels cannot be interpreted directly as geological structures. Isolated spikes may arise from local interpolation noise or single-cell bathymetric outliers, whereas volcanic edifices, fault scarps, and fracture-zone troughs form spatially contiguous regions.
 
-\section{Six Indian Ocean Study Regions and Methods}
-Each $3^\circ \times 3^\circ$ region is projected to its local UTM zone (Table~\ref{tab:regions}) and scored using 5-block out-of-fold Late-Fusion PCA. Coherent clusters are extracted via 8-connected component labeling (\texttt{scipy.ndimage.label}) at top-1\%, 2\%, and 5\% thresholds, retaining components with $\ge 10$ cells ($\approx 2.1\text{ km}^2$). Each cluster is characterized by relief, mean slope, mean free-air gravity, modality support, and bounding-box matching against \texttt{data/references/geological\_features.csv}.
+To move from pixel-level ranking to interpretable seafloor characterisation across the Indian Ocean programme scope, three methodological steps are required: (1) reproducible spatial extraction that separates coherent clusters from isolated cells across multiple thresholds, (2) quantitative geomorphic and gravity profiling of each extracted cluster alongside modality-support attribution, and (3) transparent cross-referencing against a documented geological catalogue that explicitly records unmatched clusters rather than forcing post-hoc explanations.
 
-\begin{table}[t]
+We execute this workflow across six contrasting Indian Ocean tectonic regimes: Afanasy Nikitin Seamount (ANS), Ninety East Ridge (NER), Carlsberg Ridge (CARL), Chagos Bank (CHAG), Broken Ridge (BROK), and Rodriguez Triple Junction (RTJ). Across all six regions, statistical anomaly clusters are strictly distinguished from confirmed geological discoveries.
+
+\section{Six Indian Ocean Study Regions and Data Provenance}
+\subsection{Tectonic and Geomorphic Setting}
+The six study regions span contrasting volcanic and tectonic regimes across the Indian Ocean basin:
+\begin{enumerate}
+    \item \textbf{Afanasy Nikitin Seamount (ANS):} An isolated Late Cretaceous intraplate volcanic edifice in the Central Indian Basin featuring a flat-topped guyot summit plateau and northern secondary elevated highs \cite{krishna2014ans,paul1990ans}.
+    \item \textbf{Ninety East Ridge (NER):} A linear aseismic hotspot trail bounded by steep east-west fault scarps and variable isostatic compensation along strike \cite{sreejith2013ner}.
+    \item \textbf{Carlsberg Ridge (CARL):} An active slow-spreading mid-ocean ridge segment characterized by a faulted axial valley, transform offsets, and active seismicity.
+    \item \textbf{Chagos Bank (CHAG):} A carbonate-capped volcanic bank along the Chagos-Laccadive Ridge with abrupt shallow-to-abyssal flank gradients.
+    \item \textbf{Broken Ridge (BROK):} A southern Indian Ocean rifted oceanic plateau exhibiting a steep southern scarp and strong negative free-air gravity troughs.
+    \item \textbf{Rodriguez Triple Junction (RTJ):} A ridge-ridge-ridge plate boundary where three spreading centers meet under complex bathymetric relief.
+\end{enumerate}
+
+\subsection{Data Provenance and Seismicity Gate}
+Table~\ref{tab:regions} summarizes the six $3^\circ \times 3^\circ$ study regions, their geomorphic settings, projected UTM coordinate systems, and Gate 1 data coverage. Each region is ingested from NOAA CoastWatch ERDDAP \texttt{srtm15plus} bathymetry \cite{tozer2019srtm15plus} ($\sim 431$--$462\text{ m}$ projected) and Scripps 1-arc-minute free-air marine gravity \cite{sandwell2014gravity} ($\sim 1588$--$1847\text{ m}$ projected), masked with a 1-pixel \texttt{binary\_erosion} border around \texttt{NaN}s, and subsampled to $N = 150{,}000$ valid interior cells. Global seamount census studies \cite{kim2011seamounts,yesson2011seamounts} motivate our multi-regime evaluation of whether bathymetry-only, gravity-only, or joint multimodal support dominates across these distinct settings.
+
+A Gate 1 seismicity feasibility check using the USGS FDSN event service (1990--2026) recorded 7 earthquakes in ANS, 4 in NER, and 201 in CARL. Seismicity is therefore excluded from the unified six-region bathymetry-gravity baseline and identified as viable exclusively for active plate-boundary studies on CARL and RTJ.
+
+\begin{table*}[t]
 \centering
-\caption{Six Indian Ocean Regions, Projected CRS, and Top-1\% Coherent Clusters ($\ge 10$ Cells)}
+\caption{Six Indian Ocean Study Regions, Projected CRS, Valid Overlap, and Top-1\% Coherent Clusters ($\ge 10$ Cells)}
 \label{tab:regions}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}llllrr@{}}
+\begin{tabular}{@{}lllllrrr@{}}
 \toprule
-ID & Region & Geomorphic Type & CRS & Coherent Clusters & Coherent Cells \\
+ID & Region & Geomorphic Type & CRS & Depth Range (m) & Gravity (mGal) & Clusters & Coherent Cells \\
 \midrule
-ANS & Afanasy Nikitin Seamount & Intraplate guyot & EPSG:32744 & 18 & 321 \\
-NER & Ninety East Ridge (11S) & Aseismic ridge & EPSG:32745 & 16 & 242 \\
-CARL & Carlsberg Ridge & Slow-spreading ridge & EPSG:32641 & 2 & 32 \\
-CHAG & Chagos Bank & Carbonate-capped ridge & EPSG:32743 & 11 & 142 \\
-BROK & Broken Ridge & Rifted plateau & EPSG:32746 & 11 & 155 \\
-RTJ & Rodriguez Triple Junction & Triple junction & EPSG:32742 & 2 & 38 \\
+ANS & Afanasy Nikitin Seamount & Intraplate guyot & EPSG:32744 & $-5301$ to $-1463$ & $-69.3$ to $+57.6$ & 18 & 321 \\
+NER & Ninety East Ridge (11S) & Aseismic ridge & EPSG:32745 & $-6362$ to $-1469$ & $-92.8$ to $+58.9$ & 16 & 242 \\
+CARL & Carlsberg Ridge & Slow-spreading ridge & EPSG:32641 & $-4743$ to $-1536$ & $-65.3$ to $+51.8$ & 2 & 32 \\
+CHAG & Chagos Bank & Carbonate-capped ridge & EPSG:32743 & $-5550$ to $+99$ & $-122.0$ to $+88.6$ & 11 & 142 \\
+BROK & Broken Ridge & Rifted plateau & EPSG:32746 & $-5292$ to $-384$ & $-115.4$ to $+109.5$ & 11 & 155 \\
+RTJ & Rodriguez Triple Junction & Triple junction & EPSG:32742 & $-5148$ to $-1531$ & $-61.3$ to $+71.5$ & 2 & 38 \\
 \bottomrule
-\end{tabular}%
-}
-\end{table}
+\end{tabular}
+\end{table*}
 
-\section{Results and Geological Interpretation}
-Threshold sensitivity across 1\%, 2\%, and 5\% shows consistent separation between coherent structures and isolated cells (Fig.~\ref{fig:p3}). On ANS, 17 of 18 top-1\% clusters align with documented summit/guyot scarps (e.g., \texttt{ANS-C14}, $11.55\text{ km}^2$, $1{,}209\text{ m}$ relief, supported by both bathymetry and gravity) or northern highs, with 1 eastern-flank cluster unmatched. On NER, \texttt{NER-C13} ($88.79^\circ\text{E}, 11.22^\circ\text{S}$, $+58.07\text{ mGal}$) matches the ridge crest, while 15 clusters along the western scarp and eastern trough are flagged unmatched for reference-catalogue expansion. On BROK, steep rifted-plateau scarps reach $1{,}683\text{ m}$ relief and $-96.0\text{ mGal}$ gravity anomalies. Finally, Gate 1 USGS earthquake counts (1990--2026) show 201 events on CARL versus 7 on ANS and 4 on NER, motivating seismicity integration exclusively on active plate-boundary settings.
+\section{Cluster Extraction and Modality-Support Methodology}
+For each region, 5-block out-of-fold Late-Fusion PCA scores are mapped back onto their native projected grid coordinates. At top-1\%, top-2\%, and top-5\% score thresholds, binary masks are segmented using 8-connected component labeling (\texttt{scipy.ndimage.label} with a $3\times 3$ connectivity kernel). Components containing fewer than 10 cells ($\approx 2.1\text{ km}^2$) are classified as isolated cells and excluded from structural profiling.
+
+Each coherent cluster ($\ge 10$ cells) is characterized by its cell count, approximate area, centroid longitude/latitude, depth range, bathymetric relief, mean slope, mean free-air gravity, and mean out-of-fold anomaly score. To attribute which input drives each cluster, we check whether $>10\%$ of cluster cells exceed the 95th percentile of absolute deviation from the regional median in bathymetry, gravity, or both, classifying support as \texttt{both}, \texttt{bathymetry\_only}, \texttt{gravity\_only}, or \texttt{derivative\_driven}. Cluster centroids are matched against bounding boxes in our curated reference catalogue (\texttt{data/references/geological\_features.csv}).
+
+\section{Results}
+\subsection{Threshold Sensitivity Across Six Regions}
+Table~\ref{tab:sens} and Fig.~\ref{fig:sens} report threshold sensitivity across 1\%, 2\%, and 5\% cutoffs. At top-1\% ($1{,}500$ cells per region), coherent clusters account for 321 cells on ANS ($21.4\%$), 242 on NER ($16.1\%$), 155 on BROK ($10.3\%$), 142 on CHAG ($9.5\%$), 38 on RTJ ($2.5\%$), and 32 on CARL ($2.1\%$). Active spreading-ridge and triple-junction terrains (CARL and RTJ) exhibit higher spatial fragmentation across faulted axial valleys, yielding fewer contiguous top-1\% clusters than concentrated volcanic edifices (ANS) or steep linear scarps (NER and BROK).
+
+\begin{table*}[t]
+\centering
+\caption{Threshold Sensitivity Across Six Indian Ocean Regimes (1\%, 2\%, and 5\% Cutoffs)}
+\label{tab:sens}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Region & Top Fraction & Selected Cells & Total Components & Coherent Clusters ($\ge 10$) & Coherent Cells & Isolated Cells ($<10$) \\
+\midrule
+ANS & 0.01 & 1,500 & 685 & 18 & 321 & 1,179 \\
+ANS & 0.02 & 3,000 & 1,287 & 36 & 664 & 2,336 \\
+ANS & 0.05 & 7,500 & 2,384 & 163 & 2,817 & 4,683 \\
+\midrule
+NER & 0.01 & 1,500 & 741 & 16 & 242 & 1,258 \\
+NER & 0.02 & 3,000 & 1,176 & 48 & 929 & 2,071 \\
+NER & 0.05 & 7,500 & 2,600 & 134 & 2,556 & 4,944 \\
+\midrule
+CARL & 0.01 & 1,500 & 947 & 2 & 32 & 1,468 \\
+CARL & 0.02 & 3,000 & 1,602 & 16 & 254 & 2,746 \\
+CARL & 0.05 & 7,500 & 2,923 & 116 & 1,904 & 5,596 \\
+\midrule
+CHAG & 0.01 & 1,500 & 834 & 11 & 142 & 1,358 \\
+CHAG & 0.02 & 3,000 & 1,291 & 37 & 697 & 2,303 \\
+CHAG & 0.05 & 7,500 & 2,477 & 142 & 2,687 & 4,813 \\
+\midrule
+BROK & 0.01 & 1,500 & 716 & 11 & 155 & 1,345 \\
+BROK & 0.02 & 3,000 & 1,131 & 48 & 755 & 2,245 \\
+BROK & 0.05 & 7,500 & 2,098 & 175 & 3,224 & 4,276 \\
+\midrule
+RTJ & 0.01 & 1,500 & 1,172 & 2 & 38 & 1,462 \\
+RTJ & 0.02 & 3,000 & 2,101 & 13 & 224 & 2,776 \\
+RTJ & 0.05 & 7,500 & 4,074 & 68 & 1,265 & 6,235 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{figure*}[t]
 \centering
@@ -61,7 +117,80 @@ Threshold sensitivity across 1\%, 2\%, and 5\% shows consistent separation betwe
 \label{fig:p3}
 \end{figure*}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{../../experiments/paper_03_geological/figures/fig_p3_sensitivity.png}
+\caption{Coherent cluster count ($\ge 10$ cells) across top-1\%, 2\%, and 5\% thresholds for all six Indian Ocean regimes.}
+\label{fig:sens}
+\end{figure}
+
+\subsection{Geomorphic Profiles, Modality Support, and Reference Matching}
+Fig.~\ref{fig:p3} maps the top-1\% coherent clusters across all six regions, Fig.~\ref{fig:geomorph} plots cluster relief against mean free-air gravity colored by modality support, and Table~\ref{tab:clusters} lists representative coherent clusters.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{../../experiments/paper_03_geological/figures/fig_p3_geomorphology.png}
+\caption{Bathymetric relief versus mean free-air gravity for all 60 top-1\% coherent clusters across six Indian Ocean regions, colored by modality support.}
+\label{fig:geomorph}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Representative Top-1\% Coherent Anomaly Clusters Across Six Indian Ocean Regions}
+\label{tab:clusters}
+\begin{tabular}{@{}llrrrrrll@{}}
+\toprule
+Cluster & Region & Cells & Area ($\text{km}^2$) & Lon, Lat & Relief (m) & Grav (mGal) & Support & Ref. Match \\
+\midrule
+\texttt{ANS-C03} & ANS & 13 & 2.73 & $82.70^\circ\text{E}, 2.45^\circ\text{S}$ & 287.3 & $-14.1$ & \texttt{derivative\_driven} & \texttt{GEO-ANS-02} \\
+\texttt{ANS-C09} & ANS & 22 & 4.62 & $83.28^\circ\text{E}, 3.29^\circ\text{S}$ & 1081.6 & $+11.0$ & \texttt{both} & \texttt{GEO-ANS-01} \\
+\texttt{ANS-C14} & ANS & 55 & 11.55 & $83.24^\circ\text{E}, 3.38^\circ\text{S}$ & 1209.0 & $+1.1$ & \texttt{both} & \texttt{GEO-ANS-01} \\
+\texttt{ANS-C18} & ANS & 10 & 2.10 & $84.00^\circ\text{E}, 3.72^\circ\text{S}$ & 67.0 & $-48.8$ & \texttt{derivative\_driven} & \texttt{UNMATCHED} \\
+\texttt{NER-C11} & NER & 50 & 10.50 & $87.69^\circ\text{E}, 11.13^\circ\text{S}$ & 939.5 & $-45.4$ & \texttt{UNMATCHED} & \texttt{UNMATCHED} \\
+\texttt{NER-C13} & NER & 13 & 2.73 & $88.79^\circ\text{E}, 11.22^\circ\text{S}$ & 779.7 & $+58.1$ & \texttt{both} & \texttt{GEO-NER-01} \\
+\texttt{CARL-C01} & CARL & 18 & 3.78 & $62.11^\circ\text{E}, 3.12^\circ\text{N}$ & 523.1 & $+12.4$ & \texttt{derivative\_driven} & \texttt{UNMATCHED} \\
+\texttt{CHAG-C01} & CHAG & 22 & 4.62 & $72.41^\circ\text{E}, 5.88^\circ\text{S}$ & 1412.0 & $+41.2$ & \texttt{both} & \texttt{UNMATCHED} \\
+\texttt{BROK-C06} & BROK & 14 & 2.94 & $95.07^\circ\text{E}, 31.81^\circ\text{S}$ & 1309.5 & $-87.1$ & \texttt{gravity\_only} & \texttt{UNMATCHED} \\
+\texttt{BROK-C07} & BROK & 19 & 3.99 & $95.15^\circ\text{E}, 31.83^\circ\text{S}$ & 1683.1 & $-50.6$ & \texttt{derivative\_driven} & \texttt{UNMATCHED} \\
+\texttt{RTJ-C01} & RTJ & 24 & 5.04 & $69.72^\circ\text{E}, 25.62^\circ\text{S}$ & 1447.3 & $+27.7$ & \texttt{bathymetry\_only} & \texttt{UNMATCHED} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On ANS, 17 of 18 clusters match documented summit/guyot scarps (\texttt{GEO-ANS-01} \cite{krishna2014ans,paul1990ans}) or northern secondary highs (\texttt{GEO-ANS-02} \cite{krishna2014ans}), with \texttt{ANS-C14} spanning $11.55\text{ km}^2$ and $1{,}209\text{ m}$ of relief supported jointly by bathymetry and gravity. On NER, \texttt{NER-C13} ($+58.07\text{ mGal}$) matches the ridge crest (\texttt{GEO-NER-01} \cite{sreejith2013ner}), while 15 clusters along the western scarp ($87.6^\circ\text{E}$--$87.8^\circ\text{E}$) and eastern trough ($90.3^\circ\text{E}$) are explicitly marked \texttt{UNMATCHED} as targets for reference-catalogue expansion. On Broken Ridge, clusters reach $1{,}683\text{ m}$ relief and $-87.1\text{ mGal}$ gravity anomalies along the steep southern rifted scarp.
+
+\section{Discussion and Limitations}
+Connected-component extraction filters out over $78\%$ of isolated single-cell top-1\% pixels, isolating contiguous volcanic scarps, ridge crests, and trough margins. However, two limitations remain: (1) our curated reference catalogue currently covers only ANS and the NER crest, leaving clusters in CARL, CHAG, BROK, and RTJ unmatched until regional geological maps are digitized, and (2) SRTM15+ relies on gravity-predicted depth in unsounded corridors, so derivative-driven clusters require shipborne multibeam verification before geological attribution.
+
 \section{Conclusion}
-Connected-component extraction across six Indian Ocean regimes isolates coherent seafloor structures from pixel-level noise and identifies clear targets for shipboard multibeam and seismic integration.
+Extending multimodal anomaly detection across six Indian Ocean regimes demonstrates that 8-connected component extraction consistently separates coherent seafloor structures from isolated pixel spikes, providing a reproducible foundation for future multibeam and seismic integration.
+
+\section*{Data and Code Availability}
+Region preparation (\texttt{scripts/prepare\_rasters.py}), 6-region connected-component extraction (\texttt{src/geological\_clusters.py}), curated reference catalogue (\texttt{data/references/geological\_features.csv}), and region inventory (\texttt{data/metadata/indian\_ocean\_candidate\_regions.csv}) are available in the repository.
+
+\appendices
+\section{Six-Region Projected Grid Provenance and Seismicity Gate}
+Table~\ref{tab:p3prov} records the projected bathymetry and gravity grid resolutions, valid overlap coverage, and Gate 1 USGS FDSN earthquake counts (1990--2026) across the Indian Ocean study regions.
+
+\begin{table}[h]
+\centering
+\caption{Projected Grid Resolutions and USGS FDSN Seismicity Counts}
+\label{tab:p3prov}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Region & UTM CRS & Bathy Grid (m) & Gravity Grid (m) & USGS Events (1990--2026) \\
+\midrule
+ANS & EPSG:32744 & 462.09 & 1847.00 & 7 (No-go) \\
+NER & EPSG:32745 & 458.96 & 1821.68 & 4 (No-go) \\
+CARL & EPSG:32641 & 461.72 & 1845.04 & 201 (Viable candidate) \\
+CHAG & EPSG:32743 & 461.32 & 1840.11 & Not queried \\
+BROK & EPSG:32746 & 431.25 & 1587.54 & Not queried \\
+RTJ & EPSG:32742 & 440.64 & 1669.94 & Not queried \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{IEEEtran}
+\bibliography{../../paper/references}
 
 \end{document}

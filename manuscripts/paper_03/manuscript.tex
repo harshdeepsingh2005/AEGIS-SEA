@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{url}
 \usepackage{hyperref}
+\usepackage{placeins}
 
 \begin{document}
 
@@ -25,15 +26,17 @@ Indian Ocean, seamounts, mid-ocean ridges, connected components, geological vali
 \end{IEEEkeywords}
 
 \section{Introduction}
-Unsupervised anomaly detectors assign a scalar unusualness score to each spatial grid cell, yet individual high-scoring pixels cannot be interpreted directly as geological structures. Isolated spikes often arise from local interpolation noise or single-cell bathymetric outliers, whereas volcanic edifices, fault scarps, and fracture-zone troughs form spatially contiguous regions.
+Unsupervised anomaly detectors assign a scalar unusualness score to each spatial grid cell, yet individual high-scoring pixels cannot be interpreted directly as geological structures. Isolated spikes often arise from local interpolation noise, single-cell bathymetric outliers, or survey-track discontinuities. In contrast, volcanic edifices, fault scarps, carbonate-bank margins, and fracture-zone troughs form spatially contiguous regions whose footprints span multiple square kilometers.
 
-Moving from pixel-level ranking to interpretable seafloor characterisation across the Indian Ocean requires four steps. First, contrasting seafloor settings must be acquired and projected under uniform quality control. Second, spatial extraction must separate coherent clusters from isolated cells across multiple score thresholds. Third, geomorphic and gravity profiling must be paired with modality-support attribution and a complete $6\times 6$ cross-region transfer evaluation. Fourth, extracted clusters must be cross-referenced against a documented geological catalogue that explicitly marks unmatched clusters rather than forcing post-hoc explanations.
+Previous global seamount inventories extracted features from single modalities or applied automated morphological cone detection without cross-modality perturbation testing \cite{kim2011seamounts,yesson2011seamounts}. Regional Indian Ocean studies established the volcanic and isostatic histories of Afanasy Nikitin Seamount \cite{krishna2014ans,paul1990ans} and Ninety East Ridge \cite{sreejith2013ner}, but did not evaluate how unsupervised multimodal anomaly detectors generalize across contrasting Indian Ocean tectonic provinces or how pixel-level anomaly scores map onto contiguous seafloor features.
+
+Moving from pixel-level ranking to interpretable seafloor characterisation across the Indian Ocean requires four steps. First, contrasting seafloor settings must be acquired and projected under uniform quality control and edge masking. Second, reproducible spatial extraction must separate coherent clusters from isolated cells across multiple score thresholds. Third, geomorphic and gravity profiling must be paired with modality-support attribution and a complete $6\times 6$ cross-region transfer evaluation. Fourth, extracted clusters must be cross-referenced against a documented geological catalogue that explicitly marks unmatched clusters rather than forcing post-hoc explanations.
 
 We execute this workflow across six contrasting Indian Ocean settings: Afanasy Nikitin Seamount (ANS), Ninety East Ridge (NER), Carlsberg Ridge (CARL), Chagos Bank (CHAG), Broken Ridge (BROK), and Rodriguez Triple Junction (RTJ). Across all six regions, statistical anomaly clusters are strictly distinguished from confirmed geological discoveries.
 
 \section{Six Indian Ocean Study Regions and Data Provenance}
 \subsection{Tectonic and Geomorphic Setting}
-The six study regions span contrasting volcanic and tectonic settings across the Indian Ocean basin:
+The six $3^\circ \times 3^\circ$ study regions span contrasting volcanic, rifted, and spreading-ridge settings across the Indian Ocean basin:
 \begin{enumerate}
     \item \textbf{Afanasy Nikitin Seamount (ANS):} An isolated Late Cretaceous intraplate volcanic edifice in the Central Indian Basin featuring a flat-topped guyot summit plateau and northern secondary elevated highs \cite{krishna2014ans,paul1990ans}.
     \item \textbf{Ninety East Ridge (NER):} A linear aseismic hotspot trail bounded by steep east-west fault scarps and variable isostatic compensation along strike \cite{sreejith2013ner}.
@@ -43,10 +46,10 @@ The six study regions span contrasting volcanic and tectonic settings across the
     \item \textbf{Rodriguez Triple Junction (RTJ):} A ridge-ridge-ridge plate boundary where three spreading centers meet under complex bathymetric relief.
 \end{enumerate}
 
-\subsection{Data Provenance and Seismicity Screening}
-Table~\ref{tab:regions} summarizes the six $3^\circ \times 3^\circ$ study regions, their geomorphic settings, projected UTM coordinate systems, and top-1\% cluster counts. Each region is ingested from NOAA CoastWatch ERDDAP \texttt{srtm15plus} bathymetry \cite{tozer2019srtm15plus} ($\sim 431$--$462\text{ m}$ projected) and Scripps 1-arc-minute free-air marine gravity \cite{sandwell2014gravity} ($\sim 1588$--$1847\text{ m}$ projected). Both rasters are masked with a 1-pixel \texttt{binary\_erosion} border around \texttt{NaN}s and subsampled to $N = 150{,}000$ valid interior cells. Global seamount census studies \cite{kim2011seamounts,yesson2011seamounts} motivate this multi-setting evaluation of whether bathymetry-only, gravity-only, or joint multimodal support dominates across distinct seafloor terrains.
+\subsection{Data Provenance, Alignment, and Seismicity Screening}
+Table~\ref{tab:regions} summarizes the six study regions, their geomorphic settings, projected UTM coordinate systems, depth and gravity ranges, and top-1\% cluster counts. Each region is ingested from NOAA CoastWatch ERDDAP \texttt{srtm15plus} bathymetry \cite{tozer2019srtm15plus} ($\sim 431$--$462\text{ m}$ projected) and Scripps 1-arc-minute free-air marine gravity \cite{sandwell2014gravity} ($\sim 1588$--$1847\text{ m}$ projected). Both rasters are projected from EPSG:4326 into local metric UTM zones via bilinear resampling so finite-difference slopes are computed in meters rather than angular degrees. To eliminate derivative spikes along rotated raster borders, both modalities are masked with a 1-pixel \texttt{binary\_erosion} border around \texttt{NaN}s before uniformly sampling $N = 150{,}000$ valid interior cells per region.
 
-A seismicity feasibility check using the USGS FDSN event service (1990--2026) recorded 7 earthquakes in ANS, 4 in NER, and 201 in CARL. Seismicity is therefore excluded from the unified six-region bathymetry-gravity baseline and reserved for future plate-boundary studies on CARL and RTJ.
+A seismicity feasibility check using the USGS FDSN event service (1990--2026) recorded 7 earthquakes in ANS, 4 in NER, and 201 in CARL. Seismicity is therefore excluded from the unified six-region bathymetry-gravity baseline and reserved for future plate-boundary studies on active spreading centers such as CARL and RTJ.
 
 \begin{table*}[t]
 \centering
@@ -69,15 +72,20 @@ RTJ & Rodriguez Triple Junction & Triple junction & EPSG:32742 & $-5148$ to $-15
 \end{table*}
 
 \section{Cluster Extraction and Modality-Support Methodology}
-For each region, 5-block out-of-fold Late-Fusion PCA scores are mapped back onto their native projected grid coordinates. At top-1\%, top-2\%, and top-5\% score thresholds, binary masks are segmented using 8-connected component labeling (\texttt{scipy.ndimage.label} with a $3\times 3$ connectivity kernel). Components containing fewer than 10 cells ($\approx 2.1\text{ km}^2$) are classified as isolated cells and excluded from structural profiling.
+\subsection{Out-of-Fold Anomaly Scoring and Connected Components}
+For each region, five geophysical features are computed at every valid interior cell: bathymetry $z$ (m), bathymetric slope $\|\nabla z\|_2$, $3\times 3$ bathymetric roughness (m), free-air gravity $g$ (mGal), and gravity-gradient magnitude $\|\nabla g\|_2$ (mGal/m). Each region is partitioned along projected easting into five equal-count longitudinal blocks, and Late-Fusion PCA scores are generated strictly out of fold so every cell is scored by a model trained on the remaining four blocks.
 
-Each coherent cluster ($\ge 10$ cells) is characterized by its cell count, approximate area, centroid longitude/latitude, depth range, bathymetric relief, mean slope, mean free-air gravity, and mean out-of-fold anomaly score. To attribute which input drives each cluster, we check whether $>10\%$ of cluster cells exceed the 95th percentile of absolute deviation from the regional median in bathymetry, gravity, or both. Each cluster is then classified as \texttt{both}, \texttt{bathymetry\_only}, \texttt{gravity\_only}, or \texttt{derivative\_driven}. Cluster centroids are matched against bounding boxes in our curated geological reference catalogue.
+Out-of-fold scores are mapped back onto their native projected grid coordinates. At top-1\%, top-2\%, and top-5\% score thresholds, binary masks are segmented using 8-connected component labeling (\texttt{scipy.ndimage.label} with a $3\times 3$ connectivity kernel). Components containing fewer than 10 cells ($\approx 2.1\text{ km}^2$ at $\sim 460\text{ m}$ grid spacing) are classified as isolated cells and excluded from structural profiling. Evaluating three cutoffs tests whether extracted seafloor structures remain stable or fragment rapidly as the anomaly threshold tightens.
 
-In addition, we compute the complete $6 \times 6$ cross-region transfer matrix across all 36 source-target pairs, comparing source-trained Combined PCA and Late-Fusion PCA against each target region's in-region spatial holdout reference ranking.
+\subsection{Geomorphic Profiling, Attribution, and Reference Matching}
+Each coherent cluster ($\ge 10$ cells) is characterized by its cell count, approximate area, centroid longitude and latitude, depth range, bathymetric relief, mean slope, mean free-air gravity, and mean out-of-fold anomaly score. To attribute which input modality drives each cluster, we check whether $>10\%$ of cluster cells exceed the 95th percentile of absolute deviation from the regional median in bathymetry, gravity, or both. Each cluster is then classified as \texttt{both}, \texttt{bathymetry\_only}, \texttt{gravity\_only}, or \texttt{derivative\_driven} (where terrain slope, roughness, or gravity gradient drives the anomaly score without extreme raw depth or gravity amplitude). Cluster centroids are matched against bounding boxes in our curated geological reference catalogue; clusters outside documented boxes are explicitly marked \texttt{UNMATCHED}.
+
+\subsection{Six-by-Six Cross-Region Transfer Matrix}
+To test whether findings from ANS and NER generalize across the Indian Ocean basin, we compute the complete $6 \times 6$ cross-region transfer matrix across all 36 source-target pairs. A Combined PCA model and a Late-Fusion PCA model trained on each source region score the held-out easternmost 20\% block of each target region without target adaptation. Rankings are evaluated by Spearman rank correlation $\rho$ against an in-region reference model fitted on the target region's 80\% training block.
 
 \section{Results}
 \subsection{Threshold Sensitivity Across Six Regions}
-Table~\ref{tab:sens} and Fig.~\ref{fig:sens} report threshold sensitivity across 1\%, 2\%, and 5\% cutoffs. At the top-1\% cutoff ($1{,}500$ cells per region), coherent clusters account for 321 cells on ANS ($21.4\%$), 242 on NER ($16.1\%$), 155 on BROK ($10.3\%$), 142 on CHAG ($9.5\%$), 38 on RTJ ($2.5\%$), and 32 on CARL ($2.1\%$). Active spreading-ridge and triple-junction terrains (CARL and RTJ) show higher spatial fragmentation across faulted axial valleys, yielding fewer contiguous top-1\% clusters than concentrated volcanic edifices (ANS) or steep linear scarps (NER and BROK).
+Table~\ref{tab:sens} and Fig.~\ref{fig:sens} report threshold sensitivity across 1\%, 2\%, and 5\% cutoffs, while Fig.~\ref{fig:p3} maps the top-1\% coherent clusters across all six regions. At the top-1\% cutoff ($1{,}500$ cells per region), coherent clusters account for 321 cells on ANS ($21.4\%$), 242 on NER ($16.1\%$), 155 on BROK ($10.3\%$), 142 on CHAG ($9.5\%$), 38 on RTJ ($2.5\%$), and 32 on CARL ($2.1\%$).
 
 \begin{table*}[t]
 \centering
@@ -121,6 +129,8 @@ RTJ & 0.05 & 7,500 & 4,074 & 68 & 1,265 & 6,235 \\
 \label{fig:p3}
 \end{figure*}
 
+A clear morphological split separates concentrated volcanic structures from active plate boundaries. Concentrated edifices and steep linear scarps (ANS, NER, BROK, and CHAG) form 11 to 18 contiguous top-1\% clusters because high anomaly scores cluster tightly along summit rims and bounding fault scarps. In contrast, active spreading-ridge and triple-junction terrains (CARL and RTJ) contain rough, distributed abyssal hills and faulted axial valleys, dispersing the top 1,500 cells across 947 to 1,172 small components and leaving only 2 coherent clusters per region at the 1\% cutoff. Expanding the threshold from 1\% to 5\% increases coherent cluster counts across every setting, reaching 163 on ANS, 134 on NER, 175 on BROK, 142 on CHAG, 116 on CARL, and 68 on RTJ.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../../experiments/paper_03_geological/figures/fig_p3_sensitivity.pdf}
@@ -129,7 +139,7 @@ RTJ & 0.05 & 7,500 & 4,074 & 68 & 1,265 & 6,235 \\
 \end{figure}
 
 \subsection{Six-by-Six Cross-Region Transfer Matrix}
-Fig.~\ref{fig:xfer6} shows that the $\text{ANS} \rightarrow \text{NER}$ transfer failure extends across the wider Indian Ocean basin. Across all 30 off-diagonal source-target pairs, Combined PCA yields a negative mean Spearman correlation of $-0.044$ (with severe inversions down to $-0.734$). Decoupled Late-Fusion score aggregation raises mean off-diagonal transfer to $+0.467$ (minimum $-0.022$), preventing rank inversion across distinct tectonic settings.
+Fig.~\ref{fig:xfer6} presents the complete $6 \times 6$ cross-region transfer matrix, demonstrating that the $\text{ANS} \rightarrow \text{NER}$ transfer failure extends across the wider Indian Ocean basin. Across all 30 off-diagonal source-target pairs, Combined PCA yields a negative mean Spearman correlation of $-0.044$, with severe rank inversions down to $-0.734$ ($\text{NER} \rightarrow \text{CHAG}$) and $-0.716$ ($\text{CHAG} \rightarrow \text{ANS}$). Early concatenation binds local bathymetry-gravity covariance that fails when applied to a tectonic setting with different crustal compensation or sediment cover.
 
 \begin{figure*}[t]
 \centering
@@ -138,8 +148,10 @@ Fig.~\ref{fig:xfer6} shows that the $\text{ANS} \rightarrow \text{NER}$ transfer
 \label{fig:xfer6}
 \end{figure*}
 
+Decoupled Late-Fusion score aggregation raises mean off-diagonal transfer across the 30 pairs from $-0.044$ to $+0.467$ (minimum $-0.022$ for $\text{CARL} \rightarrow \text{RTJ}$), preventing rank inversion across distinct tectonic settings. Transfer is strongest among volcanic edifices, aseismic ridges, and carbonate-capped banks ($\text{ANS} \rightarrow \text{NER}$: $0.936$; $\text{ANS} \rightarrow \text{CHAG}$: $0.926$; $\text{CARL} \rightarrow \text{CHAG}$: $0.973$). Transfer into RTJ ($-0.022$ to $0.169$) and BROK ($0.199$ to $0.532$) remains lower because RTJ's triple-junction geometry and BROK's deep negative gravity trough ($-115.4\text{ mGal}$) differ from single-edifice or linear-ridge feature distributions.
+
 \subsection{Geomorphic Profiles, Modality Support, and Reference Matching}
-Fig.~\ref{fig:geomorph} plots cluster relief against mean free-air gravity colored by modality support, and Table~\ref{tab:clusters} lists representative coherent clusters across all six regions.
+Fig.~\ref{fig:geomorph} plots cluster bathymetric relief against mean free-air gravity colored by modality support, and Table~\ref{tab:clusters} lists representative coherent clusters across all six regions.
 
 \begin{figure}[t]
 \centering
@@ -173,12 +185,12 @@ Cluster & Region & Cells & Area ($\text{km}^2$) & Lon, Lat & Relief (m) & Grav (
 }
 \end{table*}
 
-On ANS, 17 of 18 clusters match documented summit/guyot scarps (\texttt{GEO-ANS-01} \cite{krishna2014ans,paul1990ans}) or northern secondary highs (\texttt{GEO-ANS-02} \cite{krishna2014ans}), with \texttt{ANS-C14} spanning $11.55\text{ km}^2$ and $1{,}209\text{ m}$ of relief supported jointly by bathymetry and gravity. On NER, \texttt{NER-C13} ($+58.07\text{ mGal}$) matches the ridge crest (\texttt{GEO-NER-01} \cite{sreejith2013ner}), while 15 clusters along the western scarp ($87.6^\circ\text{E}$--$87.8^\circ\text{E}$) and eastern trough ($90.3^\circ\text{E}$) are explicitly marked \texttt{UNMATCHED} as targets for catalogue expansion. On Broken Ridge, clusters reach $1{,}683\text{ m}$ relief and $-87.1\text{ mGal}$ gravity anomalies along the steep southern rifted scarp.
+Modality-support attribution reveals clear physical differences across regions. On ANS, 17 of 18 clusters match documented summit/guyot scarps (\texttt{GEO-ANS-01} \cite{krishna2014ans,paul1990ans}) or northern secondary highs (\texttt{GEO-ANS-02} \cite{krishna2014ans}). Jointly supported clusters such as \texttt{ANS-C14} ($11.55\text{ km}^2$, $1{,}209\text{ m}$ relief) and \texttt{ANS-C09} ($4.62\text{ km}^2$, $1{,}082\text{ m}$ relief, $+11.0\text{ mGal}$) mark steep summit-rim transitions where both bathymetric relief and free-air gravity depart strongly from regional medians. On NER, \texttt{NER-C13} ($+58.1\text{ mGal}$) matches the ridge crest (\texttt{GEO-NER-01} \cite{sreejith2013ner}), while 15 clusters along the western scarp ($87.6^\circ\text{E}$--$87.8^\circ\text{E}$) and eastern trough ($90.3^\circ\text{E}$) are explicitly marked \texttt{UNMATCHED} as targets for catalogue expansion. On Broken Ridge, clusters reach $1{,}683\text{ m}$ relief (\texttt{BROK-C07}) and $-87.1\text{ mGal}$ gravity anomalies (\texttt{BROK-C06}, \texttt{gravity\_only}) along the steep southern rifted scarp, whereas RTJ clusters (\texttt{RTJ-C01}, \texttt{RTJ-C02}) are driven purely by bathymetric relief (\texttt{bathymetry\_only}).
 
 \section{Discussion and Limitations}
-Connected-component extraction filters out over $78\%$ of isolated single-cell top-1\% pixels, isolating contiguous volcanic scarps, ridge crests, and trough margins. Paired with the $6\times 6$ cross-region transfer matrix, these results show that decoupled Late Fusion prevents rank inversion across diverse Indian Ocean tectonic settings.
+Connected-component extraction filters out over $78\%$ of isolated single-cell top-1\% pixels on ANS and up to $97.9\%$ on CARL, isolating contiguous volcanic scarps, ridge crests, and trough margins. Paired with the $6\times 6$ cross-region transfer matrix, these results show that decoupled Late Fusion prevents rank inversion across diverse Indian Ocean tectonic settings while preserving interpretable modality-specific signatures.
 
-Two limitations remain. First, our curated reference catalogue currently covers only ANS and the NER crest, leaving clusters in CARL, CHAG, BROK, and RTJ unmatched until regional geological maps are digitized. Second, SRTM15+ relies on gravity-predicted depth in unsounded corridors, so derivative-driven clusters require shipborne multibeam verification before geological attribution.
+Two limitations bound this study. First, our curated reference catalogue currently covers only ANS and the NER crest, leaving clusters in CARL, CHAG, BROK, and RTJ unmatched until regional geological maps are digitized. Second, SRTM15+ relies on gravity-predicted depth in unsounded corridors, so derivative-driven clusters require shipborne multibeam verification before geological attribution.
 
 \section{Conclusion}
 Extending multimodal anomaly detection across six Indian Ocean settings shows that 8-connected component extraction separates coherent seafloor structures from isolated pixel spikes, identifying 60 contiguous top-1\% clusters across ANS, NER, CARL, CHAG, BROK, and RTJ. Across 30 off-diagonal cross-region pairs, Late Fusion prevents rank inversion (mean $\rho = +0.467$ vs. $-0.044$ for Combined PCA), providing a reproducible baseline for future multibeam and seismic integration.
@@ -186,6 +198,7 @@ Extending multimodal anomaly detection across six Indian Ocean settings shows th
 \section*{Data and Code Availability}
 Raster preparation, 6-region connected-component extraction, $6\times 6$ transfer evaluation, the curated reference catalogue, and the Indian Ocean region inventory are available in the project repository. Exact source URLs, checksums, and pinned dependencies are recorded in \texttt{DATA.md} and \texttt{requirements-lock.txt}.
 
+\FloatBarrier
 \appendices
 \section{Six-Region Projected Grid Provenance and Seismicity Gate}
 Table~\ref{tab:p3prov} records the projected bathymetry and gravity grid resolutions, valid overlap coverage, and USGS FDSN earthquake counts (1990--2026) across the Indian Ocean study regions.

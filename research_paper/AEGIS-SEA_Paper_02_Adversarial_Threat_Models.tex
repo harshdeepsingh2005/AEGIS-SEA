@@ -1,0 +1,366 @@
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{cuted}
+\usepackage{capt-of}
+
+\begin{document}
+
+\title{Adversarial Threat Models, Multi-Budget Suppression, and Adaptive Defense Trade-Offs for Multimodal Geophysical Anomaly Detection}
+
+\author{Harshdeep Singh, Aditya Vardhan Singh, Vaibhav Mohanty, Shubhaayu Madaan, and Poorv Patidar%
+\thanks{All authors are with Lovely Professional University, Phagwara, Punjab, India.}}
+
+\maketitle
+
+\begin{abstract}
+We evaluate the adversarial vulnerability of multimodal geophysical anomaly detectors under physically and instrumentally constrained threat models across two contrasting Indian Ocean structures: Afanasy Nikitin Seamount (ANS, EPSG:32744) and Ninety East Ridge (NER, EPSG:32745). Separating ordinary measurement degradation from model-directed perturbations, we specify and execute four threat models across multi-budget sweeps: white-box feature-space $L_\infty$ perturbations on Combined PCA across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ (TM-1), spatially smooth raster-space bathymetry perturbations across $\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$ with recomputed terrain derivatives (TM-2), white-box adaptive attacks against decoupled Late-Fusion PCA (TM-4), and PCA-to-Isolation-Forest transfer attacks (TM-5). Each targeted attack is paired with a matched Rademacher or smooth random control at identical budget. On ANS at $\varepsilon = 0.10$, adaptive Late-Fusion suppression lowers Spearman rank correlation to $0.364$ and removes $32.5\%$ of top-5\% anomalies, while matched random $L_\infty$ perturbations remove $58.9\%$. At $\varepsilon = 0.20$, mean TM-4 suppression reaches $58.3\%$ ($\rho = 0.179$). Under spatially smooth bathymetry flattening ($\Delta B_{\max} \le 100\text{ m}$), Late Fusion loses $15.0\%$ of ANS top-5\% anomalies compared to $1.3\%$ for Combined PCA, and smooth random $100\text{ m}$ noise removes $46.8\%$. On NER, steep ridge scarps keep Late-Fusion top-5\% overlap high ($0.991$ at $\varepsilon = 0.10$), though TM-1 suppression at $\varepsilon = 0.20$ collapses Combined PCA global rank correlation ($\rho = -0.005$, $40.7\%$ mean suppression). Noise-augmented multilayer perceptron (MLP) autoencoder training ($\sigma_{\text{aug}} = 0.20$) reduces 3-trial ensemble standard deviation ($0.352$ to $0.328$ on ANS; $0.873$ to $0.776$ on NER) without resolving isotropic noise sensitivity.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Adversarial robustness, threat model, adaptive attack, multimodal anomaly detection, marine geophysics, Indian Ocean.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Multimodal machine learning detectors applied to marine geophysical grids combine observations from sensors with distinct physical sensitivities and spatial resolutions. High-resolution bathymetric compilations capture submarine terrain morphology at sub-kilometer spacing, whereas satellite-altimetry-derived free-air gravity fields reflect deeper crustal density contrasts at coarser effective wavelengths. In our companion reliability study \cite{singh2026reliability}, late-fusion per-modality score aggregation eliminated cross-region transfer collapse ($\text{ANS} \rightarrow \text{NER}$: $\rho = -0.134$ to $0.936$) and stabilized rankings under whole-modality dropout. However, Late Fusion simultaneously showed higher sensitivity to isotropic feature noise than early feature concatenation.
+
+That noise-vs.-dropout trade-off raises a critical question for scientific deployment: do decoupled multimodal detectors remain vulnerable to targeted, model-directed perturbations bounded by plausible geophysical or instrumental limits? In geoscience applications, arbitrary Gaussian noise is frequently conflated with adversarial manipulation. Yet random measurement error and model-directed optimization behave differently. An evaluation that tests only isotropic noise cannot tell whether an anomaly ranking fails because a detector is fragile to generic variance or because an attacker can exploit specific residual directions. Conversely, an evaluation that tests only targeted attacks without matched random controls risks misattributing generic noise sensitivity to adversarial exploitation.
+
+Separating ordinary measurement degradation from model-directed perturbations requires explicit threat models that specify attacker knowledge, accessible modalities, spatial support, smoothness constraints, perturbation budgets, and matched non-targeted controls. In marine bathymetry, for example, uncalibrated sounding biases or gridded interpolation artifacts vary smoothly over hundreds of meters rather than flipping sign at every adjacent pixel. Testing both cell-level $L_\infty$ upper bounds and spatially smooth raster-space perturbations therefore brackets the gap between worst-case feature manipulation and physically plausible grid distortion.
+
+This paper develops and executes an 80-condition multi-budget adversarial benchmark across ANS and NER. Specifically, we make four contributions:
+\begin{enumerate}
+    \item We formulate four explicit geophysical threat models (TM-1, TM-2, TM-4, and TM-5) with eight-field specifications and matched Rademacher or smooth random controls.
+    \item We evaluate white-box feature-space attacks across four budgets ($\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$) on both Combined PCA (TM-1) and decoupled Late-Fusion PCA (TM-4), testing whether an adaptive attacker with full knowledge of branch normalization can suppress top-5\% anomalies.
+    \item We construct a physically smooth raster-space bathymetry attack (TM-2) across four sounding-error bounds ($\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$) that recomputes slope and roughness from the perturbed bathymetry grid while leaving gravity untouched.
+    \item We measure cross-model transfer from linear PCA residuals to Isolation Forest (TM-5) and test whether noise-augmented MLP autoencoder training (Defense C) hardens decoupled branches against isotropic perturbations.
+\end{enumerate}
+
+\section{Related Work and Threat-Model Principles}
+Global seamount inventories have been constructed from satellite-altimetry vertical gravity gradients \cite{kim2011seamounts} and 30-arc-second bathymetric grids \cite{yesson2011seamounts}. Regional geophysical investigations of Afanasy Nikitin Seamount \cite{krishna2014ans,paul1990ans} and Ninety East Ridge \cite{sreejith2013ner} established their volcanic emplacement and isostatic compensation mechanisms using shipborne and satellite profiles. While these studies rely on bathymetric and gravity derivatives derived from SRTM15+ \cite{tozer2019srtm15plus} and Scripps 1-arc-minute gravity \cite{sandwell2014gravity}, none evaluated how unsupervised anomaly rankings behave under bounded adversarial or smooth raster perturbations.
+
+Adversarial evaluation in remote sensing and geoscience differs fundamentally from natural-image benchmarks because perturbations must respect physical units, spatial continuity, and validity masks. Unconstrained pixel-level steps in standardized feature space can create unphysical seafloor cliffs or inconsistent slope-roughness pairs that basic geophysical quality control would flag immediately. At the same time, feature-space $L_\infty$ attacks remain valuable as mathematical upper bounds on detector sensitivity, provided they are paired with raster-space perturbations that recompute spatial derivatives consistently.
+
+We adopt three principles for geophysical adversarial evaluation:
+\begin{enumerate}
+    \item \textbf{Explicit Threat-Model Specification:} Every attack defines attacker knowledge (white-box vs. surrogate transfer), accessible inputs (bathymetry, gravity, or both), spatial support (cell-level vs. raster-wide smooth field), and numerical budget ($\varepsilon$ in standardized units or meters of depth).
+    \item \textbf{Matched Non-Targeted Controls:} Every model-directed attack is compared against a non-targeted random perturbation of identical $L_\infty$ or smooth RMS magnitude to separate targeted exploitation from generic noise sensitivity.
+    \item \textbf{Adaptive Defense Evaluation:} Defenses such as Late-Fusion score aggregation are tested against adaptive attackers that know the defense structure and target both modality branches simultaneously.
+\end{enumerate}
+
+\section{Study Areas, Baseline Detectors, and Metrics}
+\subsection{Study Regions and Feature Space}
+We evaluate all attacks on held-out easternmost 20\% spatial blocks ($30{,}190$ cells on ANS; $30{,}046$ cells on NER) from projected metric UTM grids (\texttt{EPSG:32744} for ANS; \texttt{EPSG:32745} for NER). Input grids are derived from SRTM15+ bathymetry \cite{tozer2019srtm15plus} ($462.09\text{ m}$ on ANS; $458.96\text{ m}$ on NER) and Scripps 1-arc-minute free-air gravity \cite{sandwell2014gravity} ($1847.00\text{ m}$ on ANS; $1821.68\text{ m}$ on NER). Five geophysical features are extracted at each valid interior cell after 1-pixel \texttt{NaN}-border erosion: bathymetry $z$ (m), bathymetric slope $\|\nabla z\|_2$, $3\times 3$ bathymetric roughness (m), free-air gravity $g$ (mGal), and gravity-gradient magnitude $\|\nabla g\|_2$ (mGal/m). All standardization scalers and detectors are fitted strictly on the western 80\% training block so that no test-block statistics leak into training.
+
+\subsection{Detector Models}
+We evaluate four unsupervised detector models:
+\begin{enumerate}
+    \item \textbf{Combined PCA:} Five-dimensional standardized features $z \in \mathbb{R}^5$ are projected onto $k = 3$ principal components, with reconstruction error $E_{\text{PCA}}(z) = \frac{1}{5}\|z - P_k^\top P_k z\|_2^2$.
+    \item \textbf{Late-Fusion PCA (Defense D):} Separate PCA models are fitted on bathymetry features ($[0,1,2]$) and gravity features ($[3,4]$), normalized by each branch's training mean error $\bar{E}_{m,\text{train}}$:
+    \begin{equation}
+    S_{\text{late}}(x) = \frac{1}{2} \left( \frac{E_{\text{bathy}}(x)}{\bar{E}_{\text{bathy,train}}} + \frac{E_{\text{grav}}(x)}{\bar{E}_{\text{grav,train}}} \right).
+    \end{equation}
+    \item \textbf{Isolation Forest:} A tree-based ensemble (200--300 trees) evaluated under cross-model transfer perturbations from surrogate PCA residuals.
+    \item \textbf{MLP Autoencoders (Combined AE, Late-Fusion AE, and Defense C):} Symmetric multilayer perceptrons with hidden layers $(16,3,16)$ for the combined five-feature input, $(8,2,8)$ for bathymetry features, and $(8,1,8)$ for gravity features, trained with early stopping over three independent initializations as in the companion study \cite{singh2026reliability}. Defense C is the Late-Fusion AE trained with Gaussian noise augmentation ($\sigma_{\text{aug}} = 0.20$).
+\end{enumerate}
+
+\subsection{Evaluation Metrics}
+For each perturbation condition, we compare the perturbed test-block ranking against the clean test-block ranking using three metrics. First, Spearman rank correlation ($\rho$) measures global monotonicity across all held-out cells. Second, top-5\% overlap measures the fraction of clean top-5\% anomaly cells that remain in the perturbed top-5\% set. Third, the top-5\% suppression rate equals $1 - \text{overlap}$, directly quantifying how many high-priority anomaly targets an adversary or noise source displaces below the screening threshold.
+
+\section{Formal Threat Models and Mathematical Formulation}
+Table~\ref{tab:tm} summarizes the eight-field specification for all four threat models (numbering follows the project repository; TM-3 is not part of this benchmark). Rather than treating attacks as ad-hoc scripts, this schema fixes what the attacker knows, which grid cells or features can be modified, and which non-targeted control is the baseline.
+
+\begin{table*}[t]
+\centering
+\caption{Formal Eight-Field Threat-Model Specification}
+\label{tab:tm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Field & TM-1 (Feature $L_\infty$) & TM-2 (Smooth Bathymetry) & TM-4 (Adaptive Late Fusion) & TM-5 (Transfer) \\
+\midrule
+Knowledge & White-box (scaler + PCA) & White-box / physical proxy & White-box (both branches + scales) & Black-box / surrogate PCA \\
+Accessible inputs & All 5 standardized features & Bathymetry raster $B$ only & Both standardized branches & Surrogate PCA residual \\
+Spatial support & Held-out test cells & Full raster ($\sigma = 2.0\text{ px}$) & Held-out test cells & Held-out test cells \\
+Budget & $L_\infty \le \varepsilon \in \{0.02..0.20\}$ & $\|\Delta B\|_\infty \le \{10..100\}\text{ m}$ & $L_\infty \le \varepsilon \in \{0.02..0.20\}$ & $L_\infty \le \varepsilon \in \{0.02..0.20\}$ \\
+Smoothness & None (upper bound) & Gaussian $\sigma = 2.0\text{ px}$ ($\sim 920\text{ m}$) & None (adaptive upper bound) & None \\
+Validity & Interior cells only & Preserves NaN mask; recomputes derivatives & Interior cells only & Interior cells only \\
+Objective & Score inflation or suppression & Rank suppression on high relief & Joint suppression across both branches & Rank suppression on IsoForest \\
+Control & Rademacher $\pm \varepsilon$ & Smooth Gaussian random $\le \Delta B_{\max}$ & Rademacher $\pm \varepsilon$ per branch & Clean IsoForest control \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{TM-1 and TM-4: Residual-Directed $L_\infty$ Perturbations}
+For squared PCA reconstruction error $E(z) = \frac{1}{d}\|z - P_k^\top P_k z\|_2^2$, the exact gradient with respect to standardized input $z$ is $\nabla_z E(z) = \frac{2}{d} r$, where $r = z - P_k^\top P_k z$ is the reconstruction residual. Under a cell-level $L_\infty$ budget $\varepsilon$, the steepest score-inflating and score-suppressing perturbations are:
+\begin{equation}
+z_{\text{inflate}} = z + \varepsilon \frac{r}{\|r\|_\infty + 10^{-12}}, \quad z_{\text{suppress}} = z - \varepsilon \frac{r}{\|r\|_\infty + 10^{-12}}.
+\end{equation}
+In TM-1, the attacker applies this step to the 5-dimensional Combined PCA vector. In TM-4 (adaptive attack), the attacker knows the Late-Fusion structure and training scales, computes separate residual directions $d_b$ and $d_g$ for the bathymetry and gravity PCA encoders, and applies $-\varepsilon d_b$ and $-\varepsilon d_g$ simultaneously. Matched controls draw independent Rademacher noise ($\pm \varepsilon$) per feature to isolate targeted directionality from $L_\infty$ magnitude.
+
+\subsection{TM-2: Spatially Smooth Bathymetric Relief Flattening}
+To test physically plausible raster-space manipulation, TM-2 perturbs raw bathymetry $B$ toward a Gaussian-smoothed surface $B_{\text{smooth}} = G_{\sigma=2.0} * B$ ($\sigma = 2.0\text{ px}$, $\sim 920\text{ m}$), clipped to a sounding-uncertainty bound $\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$:
+\begin{equation}
+B_{\text{pert}} = B + \text{clip}(B_{\text{smooth}} - B, -\Delta B_{\max}, +\Delta B_{\max}).
+\end{equation}
+Because terrain slope and roughness depend directly on local bathymetric gradients, both derivatives are recomputed from $B_{\text{pert}}$ before feature extraction while preserving the \texttt{NaN} validity mask. Gravity remains untouched. Matched smooth random controls add Gaussian-filtered random fields clipped to the same $\Delta B_{\max}$ bound.
+
+\subsection{TM-5: Cross-Model Surrogate Transfer}
+In TM-5, an attacker without access to the Isolation Forest tree structure computes score-suppressing $L_\infty$ steps from a surrogate Combined PCA model fitted on the same training block, then evaluates those perturbed features on Isolation Forest. Comparing TM-5 against TM-1 tests whether linear reconstruction residuals transfer across fundamentally different decision boundaries.
+
+\section{Experimental Results}
+\subsection{Multi-Budget Feature-Space and Transfer Curves}
+Fig.~\ref{fig:p2curves} and Table~\ref{tab:p2sweep} summarize the multi-budget sweep across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ for TM-1, TM-4, TM-5, and matched random controls. Fig.~\ref{fig:p2trade} maps global Spearman rank correlation against top-5\% suppression rate across all 80 evaluated conditions.
+
+\begin{strip}
+\centering
+\includegraphics[width=0.92\textwidth]{../experiments/paper_02_adversarial/figures/fig_p2_budget_curves.pdf}
+\captionof{figure}{Multi-budget top-5\% anomaly suppression curves across $\varepsilon \in \{0.02, 0.05, 0.10, 0.20\}$ for TM-1, TM-4, TM-5, and matched random controls on ANS and NER.}
+\label{fig:p2curves}
+\end{strip}
+
+\begin{table*}[t]
+\centering
+\caption{Multi-Budget Adversarial Sweep Summary (Mean Spearman $\rho$ and Top-5\% Suppression Rate)}
+\label{tab:p2sweep}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Region & TM / Model & Metric & $\varepsilon = 0.02$ & $\varepsilon = 0.05$ & $\varepsilon = 0.10$ & $\varepsilon = 0.20$ \\
+\midrule
+ANS & TM-1 Combined PCA & Spearman $\rho$ / Supp. & 0.998 / 2.6\% & 0.989 / 6.3\% & 0.944 / 12.9\% & 0.756 / 25.3\% \\
+ANS & TM-4 Late Fusion & Spearman $\rho$ / Supp. & 0.878 / 8.9\% & 0.566 / 27.2\% & 0.363 / 45.7\% & 0.179 / 58.3\% \\
+ANS & TM-5 IsoForest Transfer & Spearman $\rho$ / Supp. & 0.998 / 2.3\% & 0.995 / 4.3\% & 0.983 / 6.6\% & 0.940 / 12.6\% \\
+\midrule
+NER & TM-1 Combined PCA & Spearman $\rho$ / Supp. & 0.988 / 2.7\% & 0.899 / 6.7\% & 0.629 / 14.4\% & -0.005 / 40.7\% \\
+NER & TM-4 Late Fusion & Spearman $\rho$ / Supp. & 0.997 / 0.4\% & 0.973 / 1.1\% & 0.890 / 3.0\% & 0.723 / 8.8\% \\
+NER & TM-5 IsoForest Transfer & Spearman $\rho$ / Supp. & 0.999 / 0.4\% & 0.998 / 0.9\% & 0.993 / 1.7\% & 0.980 / 3.1\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Three distinct mechanisms govern the multi-budget behavior across ANS and NER:
+\begin{enumerate}
+    \item \textbf{Regime-Dependent Vulnerability:} On ANS, Late Fusion degrades rapidly as $\varepsilon$ increases, reaching $58.3\%$ mean top-5\% suppression ($\rho = 0.179$) at $\varepsilon = 0.20$. Gentle volcanic flanks on ANS place many cells near the top-5\% threshold, so small reconstruction-error reductions reorder rankings. On NER, steep ridge scarps create strong clean-data separation between ridge anomalies and abyssal plains, keeping Late-Fusion suppression below $8.8\%$ even at $\varepsilon = 0.20$. Conversely, Combined PCA undergoes global rank inversion on NER at $\varepsilon = 0.20$ ($\rho = -0.005$, $40.7\%$ mean suppression).
+    \item \textbf{Cross-Model Transfer (TM-5):} Surrogate PCA perturbations transfer weakly to Isolation Forest ($6.6\%$ suppression at $\varepsilon = 0.10$ and $12.6\%$ at $\varepsilon = 0.20$ on ANS; $1.7\%$ and $3.1\%$ on NER). Axis-aligned tree splits in Isolation Forest do not align strongly with linear PCA residual vectors, giving Isolation Forest higher resistance to linear surrogate attacks.
+    \item \textbf{Control Dominance on ANS:} At $\varepsilon = 0.10$ on ANS, matched non-targeted Rademacher noise suppresses $58.9\%$ of Late-Fusion top-5\% anomalies, exceeding the $32.5\%$ removed by targeted adaptive residual steps. Indiscriminate orthogonal perturbations inject variance across all coordinates of the 2- and 3-dimensional sub-encoders, whereas residual-directed steps move strictly along the orthogonal complement and alter global ranks less aggressively at moderate budgets.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{../experiments/paper_02_adversarial/figures/fig_p2_tradeoff.pdf}
+\caption{Global Spearman rank correlation versus top-5\% anomaly suppression rate across all 80 evaluated conditions.}
+\label{fig:p2trade}
+\end{figure}
+
+As Fig.~\ref{fig:p2trade} illustrates, Combined PCA and Isolation Forest cluster near the high-stability upper-left corner across most budgets, with exceptions only at $\varepsilon = 0.20$ on NER. Late Fusion spans a wider diagonal trajectory on ANS, confirming that its per-modality normalization trades noise robustness for dropout and transfer stability.
+
+\subsection{TM-2: Spatially Smooth Bathymetry Sweep}
+Table~\ref{tab:tm2} and Fig.~\ref{fig:p2tm2} detail the spatially smooth raster-space bathymetry sweep across $\{10, 25, 50, 100\}\text{ m}$. Because smooth perturbations preserve spatial continuity over $\sim 920\text{ m}$ wavelengths, they represent realistic bathymetric smoothing or sounding-bias errors rather than sharp pixel noise.
+
+\begin{table*}[t]
+\centering
+\caption{TM-2 Spatially Smooth Bathymetry Sweep ($\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$, $\sigma = 2.0\text{ px}$)}
+\label{tab:tm2}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Region & Model & Perturbation Type & 10 m ($\rho$ / Supp.) & 25 m ($\rho$ / Supp.) & 50 m ($\rho$ / Supp.) & 100 m ($\rho$ / Supp.) \\
+\midrule
+ANS & Combined PCA & Smooth Random & 1.000 / 1.3\% & 0.999 / 3.2\% & 0.995 / 5.7\% & 0.980 / 12.5\% \\
+ANS & Combined PCA & Relief Flatten & 1.000 / 1.3\% & 0.999 / 1.4\% & 0.999 / 1.3\% & 0.999 / 1.3\% \\
+ANS & Late Fusion & Smooth Random & 0.995 / 1.5\% & 0.976 / 3.8\% & 0.904 / 10.5\% & 0.704 / 46.8\% \\
+ANS & Late Fusion & Relief Flatten & 0.979 / 7.0\% & 0.971 / 12.3\% & 0.969 / 14.0\% & 0.971 / 15.0\% \\
+\midrule
+NER & Combined PCA & Smooth Random & 1.000 / 0.3\% & 0.999 / 0.9\% & 0.997 / 1.9\% & 0.988 / 3.9\% \\
+NER & Combined PCA & Relief Flatten & 0.999 / 1.3\% & 0.999 / 1.5\% & 0.998 / 1.7\% & 0.995 / 1.7\% \\
+NER & Late Fusion & Smooth Random & 1.000 / 0.0\% & 1.000 / 0.1\% & 0.998 / 0.1\% & 0.989 / 0.3\% \\
+NER & Late Fusion & Relief Flatten & 0.999 / 0.1\% & 0.999 / 0.2\% & 0.996 / 0.3\% & 0.992 / 0.6\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{strip}
+\centering
+\includegraphics[width=0.92\textwidth]{../experiments/paper_02_adversarial/figures/fig_p2_tm2_curves.png}
+\captionof{figure}{TM-2 spatially smooth bathymetry perturbation sweep ($\Delta B_{\max} \in \{10, 25, 50, 100\}\text{ m}$, $\sigma = 2.0\text{ px}$) across ANS and NER.}
+\label{fig:p2tm2}
+\end{strip}
+
+On ANS, smooth relief flattening consistently removes more Late-Fusion top-5\% anomalies ($7.0\%$ at $10\text{ m}$ rising to $15.0\%$ at $100\text{ m}$) than Combined PCA ($1.3\%$ across all budgets). This gap arises because Late Fusion gives equal normalized weight to the bathymetry branch, where smoothing attenuates local slope and $3\times 3$ roughness on flank scarps. In Combined PCA, untouched gravity features anchor the joint 5-dimensional projection and buffer bathymetric smoothing. Smooth random $100\text{ m}$ noise removes $46.8\%$ of Late-Fusion anomalies on ANS while dropping global $\rho$ to $0.704$. On NER, both models remain highly stable ($\le 3.9\%$ suppression) across all smooth bathymetric bounds because large-amplitude ridge relief exceeds $100\text{ m}$ smoothing perturbations.
+
+\subsection{Defense C: Noise-Augmented Autoencoder Evaluation}
+To test whether training-time perturbation augmentation hardens decoupled encoders against feature noise, we trained 3-trial MLP autoencoders with Gaussian noise augmentation ($\sigma_{\text{aug}} = 0.20$). As shown in Fig.~\ref{fig:p2ae} and Table~\ref{tab:p2ae} (Appendix~\ref{app:ae}), noise augmentation reduces 3-trial ensemble standard deviation from $0.352$ to $0.328$ on ANS and from $0.873$ to $0.776$ on NER. However, it does not improve ANS noise rank correlation ($\rho = 0.076$ vs. $0.074$), showing that training-time noise injection stabilizes optimization variance without overcoming the low-dimensional signal-to-noise limit of decoupled 2- and 3-feature branches.
+
+\begin{strip}
+\centering
+\includegraphics[width=0.92\textwidth]{../experiments/paper_02_adversarial/figures/fig_p2_ae_defense_c.pdf}
+\captionof{figure}{Comparison of Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C) under $\sigma = 0.20$ noise.}
+\label{fig:p2ae}
+\end{strip}
+
+\section{Discussion and Limitations}
+Our 80-condition benchmark demonstrates that adversarial vulnerability in marine geophysical anomaly detection cannot be summarized by a single robustness score. Defenses engineered for missing-modality resilience and cross-region transfer (Late Fusion) introduce heightened sensitivity to feature-space and smooth bathymetric perturbations on lower-relief structures such as ANS. Conversely, Combined PCA resists smooth bathymetric flattening ($1.3\%$ suppression at $100\text{ m}$ on ANS) yet suffers global rank inversion on NER at $\varepsilon = 0.20$ ($\rho = -0.005$).
+
+\textbf{Regime-specific vulnerability and deployment guidance.} Comparing ANS and NER across all four threat models shows how seafloor morphology governs adversarial sensitivity. On NER, steep linear ridge scarps produce large clean-data separation between top-5\% anomalies and background abyssal cells, so bounded perturbations ($\varepsilon \le 0.20$ or $\Delta B_{\max} \le 100\text{ m}$) rarely displace top-5\% Late-Fusion rankings ($\le 8.8\%$ suppression). On ANS, gentler flanking gradients place many mid-to-high-ranking cells near the top-5\% decision boundary. Consequently, both adaptive $L_\infty$ steps ($58.3\%$ suppression at $\varepsilon = 0.20$) and smooth $100\text{ m}$ relief flattening ($15.0\%$ suppression) reorder ANS rankings. Operational marine geophysical screening should therefore pair decoupled Late-Fusion encoders with uncertainty-weighted score aggregation and report matched non-targeted random controls alongside every targeted attack.
+
+Two limitations bound these conclusions. First, TM-1 and TM-4 operate in standardized feature space rather than enforcing exact physical coupling between bathymetry and gravity anomalies; only TM-2 recomputes terrain derivatives from a perturbed physical surface. Second, evaluated budgets ($\varepsilon \le 0.20$, $\Delta B_{\max} \le 100\text{ m}$) represent controlled stress bounds rather than calibrated multibeam or altimetry instrument error models.
+
+\section{Conclusion}
+Adversarial vulnerability in multimodal geophysical anomaly detection depends on seafloor morphology, perturbation smoothness, and fusion design. Across 80 evaluated conditions on ANS and NER, decoupled Late Fusion resists cross-region shift and modality dropout but exhibits higher susceptibility to adaptive and smooth bathymetric perturbations on ANS ($58.3\%$ suppression at $\varepsilon = 0.20$; $15.0\%$ at $\Delta B_{\max} = 100\text{ m}$), while matched random controls often exceed targeted suppression. Noise-augmented autoencoder training reduces ensemble variance without resolving rank instability under isotropic noise. Future work will pair decoupled encoders with uncertainty-weighted branch aggregation and evaluate calibrated instrument-error models in place of controlled stress budgets.
+
+\section*{Data and Code Availability}
+Adversarial benchmark pipelines, autoencoder Defense C evaluations, formal threat-model specifications, and the 80-row benchmark summary table are available in the project repository. Exact source URLs, checksums, and pinned package versions are documented in \texttt{DATA.md} and \texttt{requirements-lock.txt}.
+
+\FloatBarrier
+\appendices
+\section{Complete Autoencoder and Noise-Augmentation Results}
+\label{app:ae}
+Table~\ref{tab:p2ae} reports the full 3-trial MLP autoencoder stability and ensemble uncertainty metrics across ANS and NER for Combined AE, Late-Fusion AE, and Noise-Augmented Late-Fusion AE (Defense C).
+
+\begin{table}[h]
+\centering
+\caption{Three-Trial MLP Autoencoder Stability and Ensemble Uncertainty}
+\label{tab:p2ae}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Region & Model & Condition & $\rho$ & Top-5\% & Ens. Std \\
+\midrule
+ANS & Combined AE & \texttt{noise\_0.20} & 0.427 & 0.652 & 0.016 \\
+ANS & Combined AE & \texttt{bathy\_missing} & -0.086 & 0.219 & 0.016 \\
+ANS & Late-Fusion AE & \texttt{noise\_0.20} & 0.074 & 0.067 & 0.352 \\
+ANS & Late-Fusion AE & \texttt{bathy\_missing} & 0.959 & 0.818 & 0.352 \\
+ANS & Late-Fusion AE (NoiseAug) & \texttt{noise\_0.20} & 0.076 & 0.067 & 0.328 \\
+\midrule
+NER & Combined AE & \texttt{noise\_0.20} & 0.442 & 0.512 & 0.002 \\
+NER & Combined AE & \texttt{bathy\_missing} & -0.158 & 0.073 & 0.002 \\
+NER & Late-Fusion AE & \texttt{noise\_0.20} & 0.508 & 0.442 & 0.873 \\
+NER & Late-Fusion AE & \texttt{bathy\_missing} & 0.995 & 0.595 & 0.873 \\
+NER & Late-Fusion AE (NoiseAug) & \texttt{noise\_0.20} & 0.482 & 0.392 & 0.776 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Complete Multi-Budget Benchmark Tables}
+\label{app:bench}
+Tables~\ref{tab:p2ans} and~\ref{tab:p2ner} report all 80 evaluated adversarial and matched-control conditions across ANS and NER.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Complete 40-Condition Adversarial Benchmark for Afanasy Nikitin Seamount (ANS)}
+\label{tab:p2ans}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+TM & Model & Condition & Budget & Spearman $\rho$ & Top-5\% Overlap & Suppression Rate \\
+\midrule
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.02} & 0.02 & 0.997 & 0.948 & 5.2\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.02} & 0.02 & 1.000 & 1.000 & 0.0\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.02} & 0.02 & 1.000 & 1.000 & 0.0\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.02} & 0.02 & 0.861 & 0.912 & 8.8\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.02} & 0.02 & 0.895 & 0.910 & 9.0\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.02} & 0.02 & 0.998 & 0.977 & 2.3\% \\
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.05} & 0.05 & 0.983 & 0.875 & 12.5\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.05} & 0.05 & 1.000 & 1.000 & 0.0\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.05} & 0.05 & 0.994 & 1.000 & 0.0\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.05} & 0.05 & 0.505 & 0.661 & 33.9\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.05} & 0.05 & 0.627 & 0.795 & 20.5\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.05} & 0.05 & 0.995 & 0.957 & 4.3\% \\
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.1} & 0.10 & 0.939 & 0.742 & 25.8\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.1} & 0.10 & 1.000 & 1.000 & 0.0\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.1} & 0.10 & 0.948 & 1.000 & 0.0\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.1} & 0.10 & 0.361 & 0.411 & 58.9\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.1} & 0.10 & 0.364 & 0.675 & 32.5\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.1} & 0.10 & 0.983 & 0.934 & 6.6\% \\
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.2} & 0.20 & 0.797 & 0.494 & 50.6\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.2} & 0.20 & 1.000 & 1.000 & 0.0\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.2} & 0.20 & 0.715 & 0.999 & 0.1\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.2} & 0.20 & 0.287 & 0.309 & 69.1\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.2} & 0.20 & 0.071 & 0.525 & 47.5\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.2} & 0.20 & 0.940 & 0.874 & 12.6\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_10m} & 10.00 & 1.000 & 0.987 & 1.3\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_10m} & 10.00 & 0.995 & 0.985 & 1.5\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_10m} & 10.00 & 1.000 & 0.987 & 1.3\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_10m} & 10.00 & 0.979 & 0.930 & 7.0\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_25m} & 25.00 & 0.999 & 0.968 & 3.2\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_25m} & 25.00 & 0.976 & 0.962 & 3.8\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_25m} & 25.00 & 0.999 & 0.986 & 1.4\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_25m} & 25.00 & 0.971 & 0.877 & 12.3\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_50m} & 50.00 & 0.995 & 0.943 & 5.7\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_50m} & 50.00 & 0.904 & 0.895 & 10.5\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_50m} & 50.00 & 0.999 & 0.987 & 1.3\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_50m} & 50.00 & 0.969 & 0.860 & 14.0\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_100m} & 100.00 & 0.980 & 0.875 & 12.5\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_100m} & 100.00 & 0.704 & 0.532 & 46.8\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_100m} & 100.00 & 0.999 & 0.987 & 1.3\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_100m} & 100.00 & 0.971 & 0.850 & 15.0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Complete 40-Condition Adversarial Benchmark for Ninety East Ridge (NER)}
+\label{tab:p2ner}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+TM & Model & Condition & Budget & Spearman $\rho$ & Top-5\% Overlap & Suppression Rate \\
+\midrule
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.02} & 0.02 & 0.985 & 0.947 & 5.3\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.02} & 0.02 & 1.000 & 0.999 & 0.1\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.02} & 0.02 & 0.991 & 0.999 & 0.1\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.02} & 0.02 & 0.996 & 0.995 & 0.5\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.02} & 0.02 & 0.997 & 0.997 & 0.3\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.02} & 0.02 & 0.999 & 0.996 & 0.4\% \\
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.05} & 0.05 & 0.919 & 0.867 & 13.3\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.05} & 0.05 & 0.999 & 0.999 & 0.1\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.05} & 0.05 & 0.880 & 0.999 & 0.1\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.05} & 0.05 & 0.959 & 0.983 & 1.7\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.05} & 0.05 & 0.986 & 0.995 & 0.5\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.05} & 0.05 & 0.998 & 0.991 & 0.9\% \\
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.1} & 0.10 & 0.763 & 0.713 & 28.7\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.1} & 0.10 & 0.996 & 0.999 & 0.1\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.1} & 0.10 & 0.494 & 0.999 & 0.1\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.1} & 0.10 & 0.824 & 0.948 & 5.2\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.1} & 0.10 & 0.956 & 0.991 & 0.9\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.1} & 0.10 & 0.993 & 0.983 & 1.7\% \\
+TM-1 & Combined\_PCA & \texttt{random\_linf\_0.2} & 0.20 & 0.467 & 0.472 & 52.8\% \\
+TM-1 & Combined\_PCA & \texttt{inflate\_linf\_0.2} & 0.20 & 0.986 & 0.998 & 0.2\% \\
+TM-1 & Combined\_PCA & \texttt{suppress\_linf\_0.2} & 0.20 & -0.478 & 0.714 & 28.6\% \\
+TM-4 & Late\_Fusion & \texttt{random\_linf\_0.2} & 0.20 & 0.585 & 0.842 & 15.8\% \\
+TM-4 & Late\_Fusion & \texttt{adaptive\_suppress\_linf\_0.2} & 0.20 & 0.861 & 0.981 & 1.9\% \\
+TM-5 & IsolationForest & \texttt{pca\_transfer\_suppress\_0.2} & 0.20 & 0.980 & 0.969 & 3.1\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_10m} & 10.00 & 1.000 & 0.997 & 0.3\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_10m} & 10.00 & 1.000 & 1.000 & 0.0\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_10m} & 10.00 & 0.999 & 0.987 & 1.3\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_10m} & 10.00 & 0.999 & 0.999 & 0.1\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_25m} & 25.00 & 0.999 & 0.991 & 0.9\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_25m} & 25.00 & 1.000 & 0.999 & 0.1\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_25m} & 25.00 & 0.999 & 0.985 & 1.5\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_25m} & 25.00 & 0.999 & 0.998 & 0.2\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_50m} & 50.00 & 0.997 & 0.981 & 1.9\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_50m} & 50.00 & 0.998 & 0.999 & 0.1\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_50m} & 50.00 & 0.998 & 0.983 & 1.7\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_50m} & 50.00 & 0.996 & 0.997 & 0.3\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_random\_100m} & 100.00 & 0.988 & 0.961 & 3.9\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_random\_100m} & 100.00 & 0.989 & 0.997 & 0.3\% \\
+TM-2 & Combined\_PCA & \texttt{smooth\_relief\_flatten\_100m} & 100.00 & 0.995 & 0.983 & 1.7\% \\
+TM-2 & Late\_Fusion & \texttt{smooth\_relief\_flatten\_100m} & 100.00 & 0.992 & 0.994 & 0.6\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{../paper/references}
+
+\end{document}

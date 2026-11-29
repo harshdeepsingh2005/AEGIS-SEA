@@ -1,0 +1,410 @@
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+
+\begin{document}
+
+\title{Reliability of Multimodal Geophysical Anomaly Detection Under Spatial Resolution Mismatch and Sensor Degradation: Case Studies in the Indian Ocean}
+
+\author{Harshdeep Singh, Aditya Vardhan Singh, Vaibhav Mohanty, Shubhaayu Madaan, and Poorv Patidar%
+\thanks{All authors are with Lovely Professional University, Phagwara, Punjab, India.}}
+
+\maketitle
+
+\begin{abstract}
+Multimodal machine learning detectors applied to marine geophysical grids face spatial resolution mismatch, missing observations, and distribution shift across seafloor settings. We evaluate Isolation Forest, Principal Component Analysis (PCA) reconstruction, and Multilayer Perceptron (MLP) autoencoder detectors across two contrasting Indian Ocean volcanic structures: Afanasy Nikitin Seamount (ANS, EPSG:32744) and Ninety East Ridge (NER, EPSG:32745). Detectors use SRTM15+ bathymetry and Scripps 1-arc-minute free-air marine gravity. Across 5-block longitudinal spatial cross-validation ($N = 150{,}000$ interior cells per region), early concatenation (Combined PCA) collapses under missing modalities. On ANS, gravity dropout lowers Spearman correlation to $\rho = -0.085 \pm 0.570$. On NER, bathymetry dropout lowers correlation to $\rho = -0.023 \pm 0.300$. Combined PCA also fails asymmetric cross-region transfer from ANS to NER ($\rho = -0.134$, top-5\% overlap $0.470$). Replacing early concatenation with Late-Fusion per-modality score aggregation restores ANS-to-NER transfer ($\rho = 0.936$, top-5\% overlap $0.957$) and stabilizes bathymetry dropout ($\rho = 0.904 \pm 0.046$ on ANS; $0.938 \pm 0.082$ on NER). Under isotropic feature noise ($\sigma = 0.20$), however, Late Fusion degrades more than Combined PCA on ANS ($\rho = 0.108 \pm 0.093$ vs. $0.729 \pm 0.131$), and this trade-off persists in 3-trial MLP autoencoders. Steep volcanic scarps retain higher noise stability than flat abyssal plains ($\rho = 0.835$ vs. $0.338$ on NER) but lose top-5\% overlap under bathymetry dropout on ANS ($0.648$). Out-of-fold peaks align with documented summit and guyot scarps on ANS and ridge-crest scarps on NER, representing statistical unusualness rather than confirmed geological discoveries.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Geophysical anomaly detection, multimodal learning, bathymetry, gravity, Indian Ocean, spatial cross-validation, sensor degradation, robustness.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Submarine volcanic edifices and aseismic ridges are routinely mapped by combining observations from instruments with different spatial resolutions and physical sensitivities. Shipborne and satellite-synthesized bathymetric grids resolve seafloor relief at sub-kilometer spacing. Satellite-altimetry-derived free-air gravity fields capture deeper crustal density contrasts at coarser effective wavelengths. Pairing both modalities in unsupervised anomaly detectors provides a quantitative way to rank statistically unusual seafloor locations for follow-up acoustic or geological surveying.
+
+An anomaly score is not itself evidence of a geological feature. When heterogeneous geophysical grids are resampled onto a common lattice and concatenated into one feature vector, a detector can encode interpolation artifacts, survey-boundary discontinuities, or local covariance patterns specific to one tectonic setting. Consequently, anomaly rankings can become unstable when one modality drops out, when bathymetry is coarsened, when measurement noise increases, or when a trained model is applied to a different seafloor structure.
+
+Previous global seamount inventories extracted features from single modalities or relied on morphological filtering without perturbation testing \cite{kim2011seamounts,yesson2011seamounts}. Regional studies of Afanasy Nikitin Seamount (ANS) and Ninety East Ridge (NER) established their volcanic and isostatic histories \cite{krishna2014ans,paul1990ans,sreejith2013ner}, yet did not evaluate machine learning detectors under spatial block holdouts or sensor degradation. Evaluating multimodal reliability therefore requires spatial separation between training and test zones alongside controlled degradation tests.
+
+This study evaluates multimodal geophysical anomaly detection across ANS, an isolated Late Cretaceous intraplate guyot in the Central Indian Basin, and a segment of NER, a linear aseismic hotspot trail. Within the wider Indian Ocean basin, ANS and NER serve as contrasting case studies rather than exhaustive coverage. We address five specific questions:
+\begin{enumerate}
+    \item How sensitive are multimodal anomaly rankings to $2\times$ and $4\times$ bathymetric coarsening and whole-modality dropout?
+    \item Do linear PCA models and nonlinear MLP autoencoders show the same stability trade-offs under isotropic noise and missing modalities?
+    \item Do detectors trained on one volcanic setting transfer to the other ($\text{ANS} \leftrightarrow \text{NER}$)?
+    \item Can late-fusion per-modality score aggregation stabilize rankings under modality dropout and cross-region shift, and at what cost to noise stability?
+    \item How does reliability vary across slope and depth strata, and how do out-of-fold anomaly peaks align with published Indian Ocean references?
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Seafloor Mapping and Seamount Inventories}
+Global seamount inventories have been derived from satellite-altimetry vertical gravity gradients \cite{kim2011seamounts} and 30-arc-second bathymetric grids \cite{yesson2011seamounts}. Kim and Wessel \cite{kim2011seamounts} applied Gaussian matched filtering to 1-arc-minute gravity data to identify seamounts down to roughly $15\text{ km}$ basal width. Yesson et al. \cite{yesson2011seamounts} applied automated morphological cone detection to SRTM30+ bathymetry without cross-modality fusion or perturbation analysis. Modern global compilations combine shipborne multibeam soundings with altimetry-derived gravity predictions in SRTM15+ at 15 arc-seconds \cite{tozer2019srtm15plus}, paired with CryoSat-2 and Jason-1 marine gravity fields at 1 arc-minute with a 0.5 gain filter near $16\text{ km}$ wavelength \cite{sandwell2014gravity}.
+
+For our Indian Ocean study areas, Krishna et al. \cite{krishna2014ans} analyzed multibeam bathymetry, gravity, magnetics, and seismic profiles across ANS, documenting a flat-topped guyot plateau and secondary northern elevated highs. Paul et al. \cite{paul1990ans} applied admittance and transfer-function modeling to shipborne gravity and bathymetry profiles across ANS, constraining flexural emplacement near the Indira Fracture Zone. Along NER, Sreejith and Krishna \cite{sreejith2013ner} examined spatial variations in isostatic compensation and elastic plate thickness using satellite gravity and bathymetry. None of these regional investigations tested unsupervised machine learning detectors under spatial holdouts or systematic modality degradation.
+
+\subsection{Multimodal Fusion and Spatial Validation}
+Multimodal raster pipelines often concatenate interpolated grids into a single feature vector (early fusion). Resampling a coarse gravity grid onto a finer bathymetry grid does not add physical information at short wavelengths. Instead, early concatenation can couple fine-scale terrain derivatives with smooth regional gravity gradients. When evaluated with random cell-level splits, spatially autocorrelated neighbors appear in both training and test sets, overstating generalization. Longitudinal spatial block cross-validation separates geographic zones between training and evaluation folds. We extend this validation with cross-region transfer ($\text{ANS} \leftrightarrow \text{NER}$) and disaggregation across slope and depth strata.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, minimum height=1.3cm, minimum width=3.1cm, text width=2.9cm},
+  arr/.style={-{Stealth[length=1.8mm]}, thick}
+]
+\node[box] (bat) at (0,1.0) {\textbf{SRTM15+ bathymetry}\\$z$, slope, roughness\\462.09 / 458.96\,m grid};
+\node[box] (grav) at (0,-1.0) {\textbf{Scripps free-air gravity}\\$g$, $\|\nabla g\|_2$\\1847.00 / 1821.68\,m grid};
+\node[box] (align) at (3.9,0) {\textbf{UTM alignment, edge masking}\\EPSG:32744 / 32745\\$N{=}150{,}000$ cells per region};
+\node[box] (early) at (7.8,1.0) {\textbf{Early fusion (baseline)}\\Combined PCA / MLP-AE\\on all 5 features};
+\node[box] (late) at (7.8,-1.0) {\textbf{Late fusion (Defense D)}\\3- and 2-feature detectors,\\normalized score mean};
+\node[box] (cv) at (11.7,0) {\textbf{5-block spatial CV}\\$2\times$/$4\times$ coarsening, dropout,\\noise, $L_\infty$ PCA step};
+\node[box] (out) at (15.6,0) {\textbf{Outputs}\\Spearman $\rho$, top-5\% overlap,\\ANS$\leftrightarrow$NER transfer, strata};
+\draw[arr] (bat.east) -- (align.north west);
+\draw[arr] (grav.east) -- (align.south west);
+\draw[arr] (align.north east) -- (early.west);
+\draw[arr] (align.south east) -- (late.west);
+\draw[arr] (early.east) -- (cv.north west);
+\draw[arr] (late.east) -- (cv.south west);
+\draw[arr] (cv.east) -- (out.west);
+\end{tikzpicture}
+\caption{End-to-end multimodal geophysical pipeline comparing early-fusion concatenation (Combined PCA and MLP autoencoder) against decoupled Late-Fusion per-modality score aggregation across five-block spatial cross-validation, degradation and perturbation tests, and cross-region transfer.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Study Area, Data Provenance, and Alignment}
+\subsection{Study Areas}
+We select two $3^\circ \times 3^\circ$ Indian Ocean regions representing contrasting volcanic morphologies:
+\begin{enumerate}
+    \item \textbf{Afanasy Nikitin Seamount (ANS, Primary):} Bounded by $81.5^\circ\text{E}$--$84.5^\circ\text{E}$ and $4.5^\circ\text{S}$--$1.5^\circ\text{S}$, projected to EPSG:32744 (WGS 84 / UTM Zone 44S). Bathymetry spans $-5300.86\text{ m}$ to $-1463.12\text{ m}$, and free-air gravity spans $-69.28$ to $+57.56\text{ mGal}$.
+    \item \textbf{Ninety East Ridge (NER, External Validation):} Bounded by $87.5^\circ\text{E}$--$90.5^\circ\text{E}$ and $11.5^\circ\text{S}$--$8.5^\circ\text{S}$, projected to EPSG:32745 (WGS 84 / UTM Zone 45S). Bathymetry spans $-6361.55\text{ m}$ to $-1468.70\text{ m}$, and free-air gravity spans $-92.82$ to $+58.94\text{ mGal}$.
+\end{enumerate}
+
+\subsection{Data Sources and Provenance}
+Table~\ref{tab:data} lists the verified source products. Bathymetry comes from the NOAA CoastWatch ERDDAP \texttt{srtm15plus} service ($0.004167^\circ$ spacing) \cite{tozer2019srtm15plus}. Free-air marine gravity comes from the Scripps Institution of Oceanography TOPEX 1-arc-minute global gravity grid ($\sim 0.0167^\circ$ spacing) \cite{sandwell2014gravity}. Optional magnetic tracklines and seismicity were screened prior to modeling. Magnetic coverage remains unverified and is excluded rather than interpolated. A USGS FDSN query (1990--2026) returned only 7 events in ANS and 4 in NER, making seismicity too sparse for spatial density features in either region.
+
+\begin{table}[t]
+\centering
+\caption{Verified Data Sources, Native Resolutions, Projected Grids, and Valid Overlap for ANS and NER}
+\label{tab:data}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Modality & Product & Native Res. & Projected Grid & Valid Overlap & Units \\
+\midrule
+Bathymetry & SRTM15+ \cite{tozer2019srtm15plus} & $0.004167^\circ$ & 462.09 m (ANS) / 458.96 m (NER) & 520,108 / 519,598 & m \\
+Gravity & Scripps 1-min \cite{sandwell2014gravity} & $\sim 0.0167^\circ$ & 1847.00 m (ANS) / 1821.68 m (NER) & 99.54\% / 98.48\% & mGal \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Quality Control, Spatial Alignment, and Edge Masking}
+Both modalities are projected from EPSG:4326 into metric UTM coordinates using bilinear resampling so spatial derivatives are computed in meters rather than angular degrees. Gravity is aligned onto the finer bathymetry grid ($462.09\text{ m}$ on ANS; $458.96\text{ m}$ on NER). This alignment preserves cell correspondence without increasing the native information content of the coarser gravity field.
+
+Missing or NoData cells are retained as \texttt{NaN} rather than replaced with zero. During inspection of rotated UTM rasters, filling \texttt{NaN} borders with the global median before finite differencing produced artificial boundary cliffs with a $9\times$ slope spike. To remove derivative edge artifacts, we apply a 1-pixel \texttt{binary\_erosion} mask with a $3\times 3$ structuring element around all \texttt{NaN} boundaries in both modalities. From the remaining valid interior cells ($520{,}108$ on ANS; $519{,}598$ on NER), $N = 150{,}000$ cells per region are uniformly sampled without replacement.
+
+\section{Methodology}
+Fig.~\ref{fig:arch} summarizes the multimodal pipeline, contrasting early-fusion concatenation with decoupled Late-Fusion score aggregation.
+
+\subsection{Feature Construction}
+At each sampled interior cell, five geophysical features are computed:
+\begin{enumerate}
+    \item Bathymetry $z$ (m), representing regional depth and edifice elevation.
+    \item Bathymetric slope $\|\nabla z\|_2 = \sqrt{(\partial z/\partial x)^2 + (\partial z/\partial y)^2}$ (dimensionless), computed via central finite differences using metric pixel spacing.
+    \item Bathymetric roughness $\sigma_{3\times 3}(z)$ (m), defined as the local standard deviation within a $3\times 3$ window requiring at least three finite cells.
+    \item Free-air gravity anomaly $g$ (mGal).
+    \item Gravity-gradient magnitude $\|\nabla g\|_2$ (mGal/m), representing lateral density transitions.
+\end{enumerate}
+Features are partitioned into bathymetry-derived columns ($[0, 1, 2]$) and gravity-derived columns ($[3, 4]$).
+
+\subsection{Five-Block Spatial Cross-Validation}
+To prevent spatial leakage between nearby cells, each region is divided along projected easting ($x$) into five equal-count longitudinal blocks (Table~\ref{tab:blocks} and Fig.~\ref{fig:blocks}). Each block spans $65$--$67\text{ km}$ in width and holds approximately $30{,}000$ sampled cells. In each fold, one block is held out for testing while standardization scalers and anomaly detectors are fitted strictly on the remaining four training blocks. Summary performance is reported as the block mean and 95\% $t$-confidence interval ($\text{df} = 4$).
+
+\begin{table}[t]
+\centering
+\caption{Five-Block Longitudinal Spatial Partition Geometry}
+\label{tab:blocks}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Region & Block & Cells & Width (km) & Lon Min ($^\circ$E) & Lon Max ($^\circ$E) \\
+\midrule
+ANS & 0 & 29,896 & 66.08 & 81.503 & 82.100 \\
+ANS & 1 & 30,068 & 66.08 & 82.101 & 82.699 \\
+ANS & 2 & 30,006 & 66.54 & 82.699 & 83.303 \\
+ANS & 3 & 29,840 & 66.08 & 83.301 & 83.902 \\
+ANS & 4 & 30,190 & 66.54 & 83.898 & 84.498 \\
+\midrule
+NER & 0 & 29,831 & 65.17 & 87.502 & 88.102 \\
+NER & 1 & 30,044 & 65.17 & 88.096 & 88.703 \\
+NER & 2 & 30,003 & 65.17 & 88.692 & 89.305 \\
+NER & 3 & 30,076 & 65.63 & 89.288 & 89.910 \\
+NER & 4 & 30,046 & 67.01 & 89.888 & 90.498 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../reports/figures/fig4_spatial_blocks.png}
+\caption{Five longitudinal spatial blocks across ANS (left, UTM 44S) and NER (right, UTM 45S), each spanning 65--67 km in easting.}
+\label{fig:blocks}
+\end{figure*}
+
+\subsection{Anomaly Detectors and Late-Fusion Score Aggregation}
+We evaluate three unsupervised model families:
+\begin{enumerate}
+    \item \textbf{Isolation Forest:} Fitted with 300 trees and automatic contamination; anomaly scores are negated sample depths.
+    \item \textbf{Combined PCA (Early Fusion):} All five standardized features $z \in \mathbb{R}^5$ are projected onto $k = 3$ principal components, with anomaly score $E_{\text{PCA}}(z) = \frac{1}{5}\|z - P_k^\top P_k z\|_2^2$.
+    \item \textbf{MLP Autoencoder (Baseline C):} A symmetric multilayer perceptron with hidden layers $(16, 3, 16)$ for combined inputs, $(8, 2, 8)$ for bathymetry, and $(8, 1, 8)$ for gravity. Models are trained with early stopping across three independent initializations to measure ensemble spread.
+\end{enumerate}
+To decouple cross-modality covariance, \textbf{Defense D (Late-Fusion Per-Modality Score Aggregation)} trains separate PCA (or AE) detectors for each modality $m \in M$ and normalizes each branch by its training mean reconstruction error $\bar{E}_{m,\text{train}}$:
+\begin{equation}
+S_{\text{late}}(x) = \frac{1}{|M|} \sum_{m \in M} \frac{E_m(x)}{\bar{E}_{m,\text{train}}}.
+\end{equation}
+When a modality is unavailable at inference time, Combined PCA sets its standardized features to the training mean ($0.0$), whereas Late Fusion drops the missing branch from $M$.
+
+\subsection{Degradation, Perturbation, and Transfer Evaluation}
+We evaluate four stress-test families on held-out blocks using Spearman rank correlation $\rho$ and top-5\% overlap relative to clean-input rankings:
+\begin{itemize}
+    \item \textbf{Raster-Space Resolution Degradation ($2\times$ and $4\times$):} Normalized \texttt{NaN}-aware Gaussian smoothing $\tilde{B} = (G_\sigma * (M \odot B)) / (G_\sigma * M)$ with $\sigma_{\text{px}} \in \{1.0, 2.0\}$ is applied to bathymetry $B$ before recomputing slope and roughness at the exact test coordinates.
+    \item \textbf{Modality Dropout:} Whole-modality masking of bathymetry or gravity features.
+    \item \textbf{Isotropic Feature Noise:} Standardized Gaussian noise ($\sigma = 0.20$).
+    \item \textbf{Bounded $L_\infty$ PCA Perturbation:} Model-directed step $z_{\text{adv}} = z + \varepsilon \, r / (\|r\|_\infty + 10^{-12})$ at $\varepsilon = 0.10$, where $r = z - \hat{z}$ is the local PCA residual.
+\end{itemize}
+For cross-region evaluation ($\text{ANS} \leftrightarrow \text{NER}$), a source-trained model scores the held-out block of the target region without target-domain adaptation. Its ranking is compared against an in-region target reference model, measuring cross-model agreement rather than geological ground-truth accuracy.
+
+\section{Experimental Results}
+\subsection{Five-Block Spatial CV: Robustness and Defense Comparison}
+Fig.~\ref{fig:maps} shows the 5-block out-of-fold Late-Fusion anomaly maps alongside bathymetry and free-air gravity. Table~\ref{tab:cv}, Fig.~\ref{fig:cv}, and Fig.~\ref{fig:res} report 5-block spatial CV results across all conditions, including $2\times$ and $4\times$ resolution degradation.
+
+Under raster-space resolution degradation ($2\times$ and $4\times$), Combined PCA preserves clean rankings closely ($\rho = 0.997$ at $2\times$ and $0.993$ at $4\times$ on ANS; $0.987$ and $0.981$ on NER). Late Fusion maintains high rank correlation ($0.944$ and $0.918$ on ANS; $0.963$ and $0.947$ on NER) with moderate top-5\% shifts ($0.642$--$0.771$) because smoothing attenuates fine-scale bathymetric derivatives.
+
+Under modality dropout, Combined PCA collapses. ANS gravity dropout yields $\rho = -0.085 \pm 0.570$ (top-5\% overlap $0.117$), and NER bathymetry dropout yields $\rho = -0.023 \pm 0.300$ (top-5\% overlap $0.166$). Late Fusion stabilizes all four dropout cases, raising bathymetry-missing correlation to $\rho = 0.904 \pm 0.046$ on ANS and $0.938 \pm 0.082$ on NER.
+
+Under isotropic Gaussian noise ($\sigma = 0.20$), Late Fusion degrades more than Combined PCA on ANS ($\rho = 0.108 \pm 0.093$ vs. $0.729 \pm 0.131$) and NER ($0.330 \pm 0.180$ vs. $0.441 \pm 0.110$). Decoupled 2- and 3-dimensional sub-encoders lack the cross-feature redundancy of a joint 5-dimensional encoder to average out independent noise.
+
+\begin{table*}[t]
+\centering
+\caption{Five-Block Longitudinal Spatial CV Results (Mean $\pm$ 95\% CI; Spearman $\rho$ and Top-5\% Overlap vs. Clean)}
+\label{tab:cv}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Region & Condition & Combined PCA $\rho$ & Combined Top-5\% & Late-Fusion $\rho$ & Late-Fusion Top-5\% \\
+\midrule
+ANS & \texttt{noise\_0.20} & $0.729 \pm 0.131$ & $0.552 \pm 0.125$ & $0.108 \pm 0.093$ & $0.122 \pm 0.077$ \\
+ANS & \texttt{bathy\_missing} & $0.296 \pm 0.584$ & $0.336 \pm 0.425$ & $\mathbf{0.904 \pm 0.046}$ & $\mathbf{0.630 \pm 0.161}$ \\
+ANS & \texttt{gravity\_missing} & $-0.085 \pm 0.570$ & $0.117 \pm 0.175$ & $\mathbf{0.317 \pm 0.082}$ & $\mathbf{0.438 \pm 0.125}$ \\
+ANS & \texttt{res\_deg\_2x} & $0.997 \pm 0.004$ & $0.975 \pm 0.020$ & $0.944 \pm 0.028$ & $0.714 \pm 0.121$ \\
+ANS & \texttt{res\_deg\_4x} & $0.993 \pm 0.009$ & $0.958 \pm 0.034$ & $0.918 \pm 0.040$ & $0.642 \pm 0.156$ \\
+ANS & \texttt{pca\_linf\_0.10} & $1.000 \pm 0.000$ & $0.999 \pm 0.001$ & N/A & N/A \\
+\midrule
+NER & \texttt{noise\_0.20} & $0.441 \pm 0.110$ & $0.394 \pm 0.149$ & $0.330 \pm 0.180$ & $0.361 \pm 0.213$ \\
+NER & \texttt{bathy\_missing} & $-0.023 \pm 0.300$ & $0.166 \pm 0.137$ & $\mathbf{0.938 \pm 0.082}$ & $\mathbf{0.714 \pm 0.395}$ \\
+NER & \texttt{gravity\_missing} & $0.164 \pm 0.249$ & $0.125 \pm 0.086$ & $\mathbf{0.281 \pm 0.238}$ & $\mathbf{0.464 \pm 0.404}$ \\
+NER & \texttt{res\_deg\_2x} & $0.987 \pm 0.018$ & $0.905 \pm 0.118$ & $0.963 \pm 0.050$ & $0.771 \pm 0.313$ \\
+NER & \texttt{res\_deg\_4x} & $0.981 \pm 0.025$ & $0.887 \pm 0.130$ & $0.947 \pm 0.068$ & $0.720 \pm 0.384$ \\
+NER & \texttt{pca\_linf\_0.10} & $0.997 \pm 0.001$ & $0.986 \pm 0.018$ & N/A & N/A \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../reports/figures/fig1_ans_ner_maps.pdf}
+\caption{Bathymetry (m), free-air gravity (mGal), and 5-block out-of-fold Late-Fusion anomaly scores for Afanasy Nikitin Seamount (top, UTM 44S) and Ninety East Ridge (bottom, UTM 45S).}
+\label{fig:maps}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../reports/figures/fig2_spatial_cv_robustness.pdf}
+\caption{Five-block spatial CV Spearman rank correlation (mean $\pm$ 95\% CI) comparing Combined PCA and Late-Fusion PCA (Defense D) under noise, modality dropout, and $4\times$ raster-space resolution degradation.}
+\label{fig:cv}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{../reports/figures/fig5_resolution_degradation_curves.pdf}
+\caption{Raster-space resolution degradation curves ($1\times$, $2\times$, and $4\times$ bathymetric coarsening) from 5-block spatial CV on ANS and NER.}
+\label{fig:res}
+\end{figure*}
+
+\subsection{Nonlinear Autoencoder Comparison and Ensemble Uncertainty}
+Table~\ref{tab:ae} reports the 3-trial MLP autoencoder evaluation. Nonlinear autoencoders reproduce the same structural trade-off seen in linear PCA. Combined AE collapses under bathymetry dropout ($\rho = -0.086$ on ANS; $-0.158$ on NER), whereas Late-Fusion AE restores bathymetry-missing correlation to $0.959$ on ANS and $0.995$ on NER. Late-Fusion AE exhibits higher ensemble standard deviation ($0.352$ on ANS; $0.873$ on NER) than Combined AE ($0.016$ and $0.002$). Adding Gaussian noise augmentation during training ($\sigma_{\text{aug}} = 0.20$) reduces ensemble spread ($0.352 \to 0.328$ on ANS; $0.873 \to 0.776$ on NER) without resolving ANS noise sensitivity ($\rho = 0.076$).
+
+\begin{table}[t]
+\centering
+\caption{Three-Trial MLP Autoencoder Stability and Ensemble Uncertainty}
+\label{tab:ae}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Region & Model & Condition & $\rho$ & Top-5\% & Ens. Std \\
+\midrule
+ANS & Combined AE & \texttt{noise\_0.20} & 0.427 & 0.652 & 0.016 \\
+ANS & Combined AE & \texttt{bathy\_missing} & -0.086 & 0.219 & 0.016 \\
+ANS & Late-Fusion AE & \texttt{noise\_0.20} & 0.074 & 0.067 & 0.352 \\
+ANS & Late-Fusion AE & \texttt{bathy\_missing} & 0.959 & 0.818 & 0.352 \\
+ANS & Late-Fusion AE (NoiseAug) & \texttt{noise\_0.20} & 0.076 & 0.067 & 0.328 \\
+\midrule
+NER & Combined AE & \texttt{noise\_0.20} & 0.442 & 0.512 & 0.002 \\
+NER & Combined AE & \texttt{bathy\_missing} & -0.158 & 0.073 & 0.002 \\
+NER & Late-Fusion AE & \texttt{noise\_0.20} & 0.508 & 0.442 & 0.873 \\
+NER & Late-Fusion AE & \texttt{bathy\_missing} & 0.995 & 0.595 & 0.873 \\
+NER & Late-Fusion AE (NoiseAug) & \texttt{noise\_0.20} & 0.482 & 0.392 & 0.776 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Cross-Region Spatial Transfer}
+Fig.~\ref{fig:xfer} compares cross-region transfer against each target region's in-region reference ranking. On $\text{ANS} \rightarrow \text{NER}$, single-modality PCA transfers positively ($\rho = 0.445$ bathymetry; $0.947$ gravity), and Isolation Forest reaches $\rho = 0.701$ combined. Combined PCA, however, drops to $\rho = -0.134$ (top-5\% overlap $0.470$). Late-Fusion Defense D restores $\text{ANS} \rightarrow \text{NER}$ transfer to $\rho = 0.936$ (top-5\% overlap $0.957$). On $\text{NER} \rightarrow \text{ANS}$, Combined PCA transfers at $\rho = 0.907$ (top-5\% $0.809$), and Late Fusion improves agreement to $\rho = 0.966$ (top-5\% $0.892$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../reports/figures/fig3_cross_region_transfer.pdf}
+\caption{Cross-region spatial transfer ($\text{ANS} \rightarrow \text{NER}$ and $\text{NER} \rightarrow \text{ANS}$) comparing Combined PCA and Late-Fusion PCA against each target region's in-region reference ranking.}
+\label{fig:xfer}
+\end{figure}
+
+\subsection{Environmental Strata Disaggregation}
+Table~\ref{tab:strata} and Fig.~\ref{fig:strata} disaggregate Late-Fusion stability across slope and depth strata. Steep scarps (top 15\% slope) retain higher noise resilience than flat abyssal plains ($\rho = 0.835$ vs. $0.338$ on NER; $0.154$ vs. $0.066$ on ANS) because strong morphological relief preserves a higher signal-to-noise ratio. Under bathymetry dropout on ANS, however, the steep-scarp stratum suffers the lowest top-5\% overlap ($0.648$ vs. $0.909$ on flat abyssal plains) because $1.85\text{ km}$ gravity cannot resolve narrow bathymetric scarps.
+
+\begin{table}[t]
+\centering
+\caption{Environmental-Stratum Reliability (Late-Fusion PCA)}
+\label{tab:strata}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Region & Stratum & Cells & Noise $\rho$ & Bathy-Drop $\rho$ & Bathy-Drop Top-5\% \\
+\midrule
+ANS & Flat abyssal ($<50\%$ slope) & 15,095 & 0.066 & 0.980 & 0.909 \\
+ANS & Moderate flank ($50$--$85\%$) & 10,566 & 0.061 & 0.975 & 0.892 \\
+ANS & Steep scarp (top 15\%) & 4,529 & 0.154 & 0.922 & 0.648 \\
+ANS & Deep basin ($<75\%$ elev.) & 22,642 & 0.057 & 0.964 & 0.801 \\
+ANS & Shallow edifice (top 25\%) & 7,548 & 0.121 & 0.976 & 0.828 \\
+\midrule
+NER & Flat abyssal ($<50\%$ slope) & 15,023 & 0.338 & 0.998 & 0.991 \\
+NER & Moderate flank ($50$--$85\%$) & 10,516 & 0.539 & 0.998 & 0.996 \\
+NER & Steep scarp (top 15\%) & 4,507 & 0.835 & 0.993 & 0.982 \\
+NER & Deep basin ($<75\%$ elev.) & 22,534 & 0.568 & 0.999 & 0.999 \\
+NER & Shallow edifice (top 25\%) & 7,512 & 0.515 & 0.991 & 0.979 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../reports/figures/fig6_environmental_strata.pdf}
+\caption{Late-Fusion PCA Spearman rank correlation across terrain-complexity and depth strata under isotropic noise ($\sigma = 0.20$) and bathymetry dropout.}
+\label{fig:strata}
+\end{figure*}
+
+\subsection{Geological Reference Matching}
+Table~\ref{tab:geo} summarizes the spatial matching of 5-block out-of-fold top-1\% peaks against our curated geological reference catalogue. On ANS, Combined PCA top-5 peaks ($82.90^\circ\text{E}$--$82.91^\circ\text{E}, 3.10^\circ\text{S}$, $-1826$ to $-1889\text{ m}$, $+20.3$ to $+20.6\text{ mGal}$) correspond spatially to the main summit plateau and guyot scarp documented by Krishna et al. \cite{krishna2014ans} and Paul et al. \cite{paul1990ans}. Late-Fusion top-5 peaks ($82.65^\circ\text{E}$--$82.94^\circ\text{E}, 2.28^\circ\text{S}$--$2.46^\circ\text{S}$, $-3899$ to $-4656\text{ m}$) align with the northern secondary elevated highs and flank scarps described in Krishna et al. \cite{krishna2014ans}. On NER, both detectors converge on the ridge crest and bounding scarps ($88.56^\circ\text{E}$--$88.94^\circ\text{E}, 11.20^\circ\text{S}$--$11.40^\circ\text{S}$, $+32.0$ to $+36.8\text{ mGal}$) documented by Sreejith and Krishna \cite{sreejith2013ner}.
+
+\begin{table}[t]
+\centering
+\caption{Geological Reference Matching of 5-Block Out-of-Fold Top-1\% Peaks}
+\label{tab:geo}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Region & Peak Coordinates & Reference & Status \\
+\midrule
+ANS (Combined) & $82.90^\circ\text{E}, 3.10^\circ\text{S}$ ($-1826$ to $-1889\text{ m}$) & Summit/guyot \cite{krishna2014ans,paul1990ans} & Supported \\
+ANS (Late Fusion) & $82.65^\circ\text{E}$--$82.94^\circ\text{E}, 2.28^\circ\text{S}$--$2.46^\circ\text{S}$ & Northern highs \cite{krishna2014ans} & Partially supported \\
+NER (Both) & $88.56^\circ\text{E}$--$88.94^\circ\text{E}, 11.20^\circ\text{S}$--$11.40^\circ\text{S}$ & Ridge scarps \cite{sreejith2013ner} & Supported (scarps) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Discussion and Limitations}
+Across linear PCA and nonlinear MLP autoencoders, early concatenation and decoupled late fusion exhibit a structural reliability trade-off. Early concatenation captures joint bathymetry-gravity covariance, which cushions isotropic feature noise ($\rho = 0.729$ vs. $0.108$ on ANS) at the cost of brittle cross-modality dependencies. When one modality is missing or when a seamount-trained model scores a linear ridge ($\text{ANS} \rightarrow \text{NER}$), those joint correlations invert or collapse rankings ($\rho = -0.134$). Late-Fusion per-modality score aggregation prevents cross-region collapse ($\rho = 0.936$) and stabilizes modality dropout ($\rho = 0.904$--$0.938$), while increasing sensitivity to independent feature noise in lower-dimensional branches.
+
+Four limitations bound these findings:
+\begin{enumerate}
+    \item \textbf{Absence of pixel-level ground-truth labels:} Standard supervised classification metrics (precision, recall, AUROC) are omitted; evaluation relies on rank stability and spatial matching against published literature.
+    \item \textbf{Coarse gravity resolution:} Scripps 1-arc-minute gravity ($\sim 1.83\text{ km}$) is roughly four times coarser than SRTM15+ bathymetry ($\sim 460\text{ m}$), limiting fine-scale scarp resolution under bathymetry dropout.
+    \item \textbf{Excluded auxiliary modalities:} Magnetic tracklines remain excluded pending coverage verification, and USGS seismicity (7 events on ANS; 4 on NER) is too sparse for spatial density modeling.
+    \item \textbf{Two-region transfer sample:} Cross-region evaluation measures agreement with an in-region reference ranking across two Indian Ocean structures and does not by itself establish basin-wide generalization.
+\end{enumerate}
+
+\section{Conclusion}
+Across Afanasy Nikitin Seamount and Ninety East Ridge, late-fusion per-modality score aggregation restores cross-region transfer ($\text{ANS} \rightarrow \text{NER}$: $\rho = -0.134$ to $0.936$) and stabilizes missing-modality rankings (ANS bathymetry missing: $\rho = 0.296$ to $0.904$; NER bathymetry missing: $\rho = -0.023$ to $0.938$) in both linear PCA and nonlinear MLP autoencoders. Five-block spatial cross-validation and environmental-stratum disaggregation also show higher noise sensitivity in decoupled branches ($\rho = 0.108$ vs. $0.729$ at $\sigma = 0.20$ on ANS), pointing to uncertainty-weighted fusion that adapts branch weights to local signal quality.
+
+\section*{Data and Code Availability}
+All data ingestion, 5-block spatial cross-validation, cross-region evaluation, autoencoder uncertainty analysis, geological reference matching, and figure generation pipelines are available in the project repository. Exact source URLs, access dates, and SHA-256 checksums are recorded in \texttt{DATA.md}, and pinned package versions are listed in \texttt{requirements-lock.txt}.
+
+\appendices
+\section{Verified Data Provenance and Reproducibility Matrix}
+Table~\ref{tab:prov} documents the file checksums, native coordinate systems, and grid spacings for the raw source grids used in this study, providing bit-level traceability from raw downloads to processed feature arrays. Raw downloads are excluded from version control, while derived summary tables and pinned environment specifications are retained in the repository.
+
+\begin{table}[h]
+\centering
+\caption{Raw Source Provenance and SHA-256 Checksums (2026-11-26)}
+\label{tab:prov}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Region & Modality & Native Grid & SHA-256 Prefix (Source File) \\
+\midrule
+ANS & Bathymetry (\texttt{SRTM15+}) & $0.004167^\circ$ (\texttt{EPSG:4326}) & \texttt{98941ea9725ba5fd731a7a0d} \\
+ANS & Gravity (Scripps 1-min) & $\sim 0.0167^\circ$ (\texttt{EPSG:4326}) & \texttt{d51192618dea5c8d06e093f3} \\
+NER & Bathymetry (\texttt{SRTM15+}) & $0.004167^\circ$ (\texttt{EPSG:4326}) & \texttt{d78a18c6926fd6771e2d2940} \\
+NER & Gravity (Scripps 1-min) & $\sim 0.0167^\circ$ (\texttt{EPSG:4326}) & \texttt{a3c353390c4920021c314bfd} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Per-Block Stability Spread Across Spatial Folds}
+Across the five longitudinal folds, Combined PCA exhibits wide cross-block variance under modality dropout ($\pm 0.584$ 95\% CI for ANS bathymetry dropout and $\pm 0.570$ for ANS gravity dropout). Individual folds differ in edifice-to-abyssal ratio: Block 2 captures the main ANS summit plateau ($82.70^\circ\text{E}$--$83.30^\circ\text{E}$), whereas Blocks 0 and 4 capture deeper flanking basins. Late-Fusion score aggregation narrows the 95\% CI to $\pm 0.046$ on ANS bathymetry dropout and $\pm 0.082$ on NER bathymetry dropout, indicating more consistent behavior across distinct seafloor settings. Table~\ref{tab:perblock} lists the per-block bathymetry-dropout and $4\times$ resolution-degradation results underlying these intervals.
+
+\begin{table*}[t]
+\centering
+\caption{Per-Block Five-Fold Spatial CV Breakdown for Bathymetry Dropout and 4x Resolution Degradation}
+\label{tab:perblock}
+\begin{tabular}{@{}lrlrrrr@{}}
+\toprule
+Region & Block & Condition & Combined $\rho$ & Combined Top-5\% & Late-Fusion $\rho$ & Late-Fusion Top-5\% \\
+\midrule
+ANS & 0 & \texttt{bathy\_missing} & -0.459 & 0.102 & 0.876 & 0.663 \\
+ANS & 0 & \texttt{res\_deg\_4x} & 0.998 & 0.986 & 0.887 & 0.672 \\
+ANS & 1 & \texttt{bathy\_missing} & 0.202 & 0.002 & 0.898 & 0.590 \\
+ANS & 1 & \texttt{res\_deg\_4x} & 0.985 & 0.928 & 0.916 & 0.606 \\
+ANS & 2 & \texttt{bathy\_missing} & 0.457 & 0.193 & 0.890 & 0.508 \\
+ANS & 2 & \texttt{res\_deg\_4x} & 0.984 & 0.933 & 0.911 & 0.530 \\
+ANS & 3 & \texttt{bathy\_missing} & 0.494 & 0.568 & 0.888 & 0.551 \\
+ANS & 3 & \texttt{res\_deg\_4x} & 0.997 & 0.954 & 0.903 & 0.556 \\
+ANS & 4 & \texttt{bathy\_missing} & 0.786 & 0.815 & 0.968 & 0.838 \\
+ANS & 4 & \texttt{res\_deg\_4x} & 0.999 & 0.986 & 0.972 & 0.846 \\
+NER & 0 & \texttt{bathy\_missing} & -0.337 & 0.235 & 0.979 & 0.951 \\
+NER & 0 & \texttt{res\_deg\_4x} & 0.998 & 0.971 & 0.982 & 0.951 \\
+NER & 1 & \texttt{bathy\_missing} & 0.140 & 0.053 & 0.834 & 0.305 \\
+NER & 1 & \texttt{res\_deg\_4x} & 0.957 & 0.779 & 0.866 & 0.322 \\
+NER & 2 & \texttt{bathy\_missing} & 0.086 & 0.229 & 0.911 & 0.438 \\
+NER & 2 & \texttt{res\_deg\_4x} & 0.963 & 0.769 & 0.917 & 0.454 \\
+NER & 3 & \texttt{bathy\_missing} & -0.220 & 0.039 & 0.968 & 0.881 \\
+NER & 3 & \texttt{res\_deg\_4x} & 0.988 & 0.929 & 0.973 & 0.881 \\
+NER & 4 & \texttt{bathy\_missing} & 0.217 & 0.272 & 0.997 & 0.993 \\
+NER & 4 & \texttt{res\_deg\_4x} & 0.999 & 0.985 & 0.998 & 0.993 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\bibliographystyle{IEEEtran}
+\bibliography{../paper/references}
+
+\end{document}

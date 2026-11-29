@@ -32,3 +32,5 @@ manuscripts/*/*.bbl
 manuscripts/*/*.blg
 manuscripts/*/*.log
 manuscripts/*/*.out
+ai-video-factory/docs/FEASIBILITY_REPORT.md
+ai-video-factory/requirements.txt
